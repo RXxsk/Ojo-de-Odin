@@ -200,6 +200,7 @@ class McpClientManager(context: Context) {
         sessions.clear()
         dispatchers.clear()
         connectedToolIds.clear()
+        connectedTools.clear()
         active.forEach { session -> runCatching { session.close() } }
     }
 }
