@@ -818,9 +818,10 @@ private fun BurbujaMensaje(mensaje: Mensaje, acento: Color, onLeerRespuesta: (St
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SvgAssetImage(
-                    assetPath = "icon/ojo-de-odin-icono.svg",
-                    contentDescription = "Logo de Ojo de Odín",
-                    modifier = Modifier.size(64.dp)
+                    assetPath = "character-crow/${mensaje.accionIa.archivo}",
+                    contentDescription = "Cuervo de Odín: ${mensaje.accionIa.descripcion}",
+                    modifier = Modifier.size(64.dp),
+                    animated = true
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(mensaje.modeloNombre ?: "IA local", fontSize = 12.5.sp, color = Blanco, fontWeight = FontWeight.Bold)
