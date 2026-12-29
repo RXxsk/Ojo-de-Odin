@@ -1,6 +1,7 @@
 package com.avambella.localai.app.agent
 
 import android.content.Context
+import com.avambella.localai.agent.ProviderTool
 import com.avambella.localai.agent.ToolDispatcher
 import com.avambella.localai.agent.ToolExecutionResult
 import com.avambella.localai.agent.ToolPermissionStore
@@ -10,6 +11,7 @@ import com.avambella.localai.mcp.McpClientInfo
 import com.avambella.localai.mcp.McpConnectionState
 import com.avambella.localai.mcp.McpServerConfig
 import com.avambella.localai.mcp.McpServerRepository
+import com.avambella.localai.mcp.McpToolDefinition
 import com.avambella.localai.mcp.JsonRpcMcpSession
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -33,6 +35,7 @@ class McpClientManager(context: Context) {
     private val sessions = ConcurrentHashMap<String, JsonRpcMcpSession>()
     private val dispatchers = ConcurrentHashMap<String, ToolDispatcher>()
     private val connectedToolIds = ConcurrentHashMap<String, List<String>>()
+    private val connectedTools = ConcurrentHashMap<String, List<McpToolDefinition>>()
 
     fun listServers(): List<McpServerConfig> = repository.list()
 
@@ -59,6 +62,7 @@ class McpClientManager(context: Context) {
             dispatchers[serverId] = dispatcher
             val toolIds = registry.descriptors().map { it.id }
             connectedToolIds[serverId] = toolIds
+            connectedTools[serverId] = tools
             McpConnectedServer(
                 config = config,
                 serverName = info.name,
@@ -74,6 +78,7 @@ class McpClientManager(context: Context) {
     suspend fun disconnect(serverId: String) = connectMutex.withLock {
         dispatchers.remove(serverId)
         connectedToolIds.remove(serverId)
+        connectedTools.remove(serverId)
         sessions.remove(serverId)?.close()
         Unit
     }
@@ -83,6 +88,37 @@ class McpClientManager(context: Context) {
 
     fun availableToolIds(serverId: String): List<String> =
         connectedToolIds[serverId].orEmpty()
+
+    /** Returns provider-compatible schemas for currently connected MCP tools. */
+    fun providerTools(): List<ProviderTool> = connectedTools.entries
+        .filter { sessions[it.key]?.state == McpConnectionState.READY }
+        .flatMap { (serverId, tools) ->
+            tools.map { tool ->
+                ProviderTool(
+                    name = providerToolName(serverId, tool.name),
+                    description = "MCP $serverId: ${tool.description}".take(8_192),
+                    parametersJson = tool.inputSchemaJson
+                )
+            }
+        }
+        .take(32)
+
+    /** Maps a provider function name back to its registered MCP tool and enforces saved permission. */
+    suspend fun executeProviderTool(providerName: String, argumentsJson: String): ToolExecutionResult {
+        if (!providerName.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"))) {
+            return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
+        }
+        val match = connectedTools.entries.asSequence()
+            .filter { sessions[it.key]?.state == McpConnectionState.READY }
+            .flatMap { (serverId, tools) -> tools.asSequence().map { serverId to it } }
+            .firstOrNull { (serverId, tool) -> providerToolName(serverId, tool.name) == providerName }
+            ?: return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
+        val (serverId, tool) = match
+        return execute("mcp:$serverId/${tool.name}", argumentsJson)
+    }
+
+    private fun providerToolName(serverId: String, toolName: String): String =
+        ("mcp_" + serverId + "_" + toolName).replace(Regex("[^a-zA-Z0-9_-]"), "_").take(64)
 
     fun setToolPermission(toolId: String, effect: PermissionEffect) {
         require(toolId.startsWith("mcp:") && toolId.substringBefore('/').removePrefix("mcp:").isNotBlank()) {
