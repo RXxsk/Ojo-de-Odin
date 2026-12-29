@@ -893,19 +893,27 @@ private fun IndicadorPensando(acento: Color) {
     )
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        repeat(3) { i ->
-            val activo = fase.toInt() % 3 == i
-            Box(
-                Modifier
-                    .size(if (activo) 9.dp else 7.dp)
-                    .clip(CircleShape)
-                    .background(if (activo) acento else BordeFuerte)
-            )
+        SvgAssetImage(
+            assetPath = "character-crow/${AccionIa.Pensando.archivo}",
+            contentDescription = "Cuervo: pensando",
+            modifier = Modifier.size(48.dp),
+            animated = true
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            repeat(3) { i ->
+                val activo = fase.toInt() % 3 == i
+                Box(
+                    Modifier
+                        .size(if (activo) 9.dp else 7.dp)
+                        .clip(CircleShape)
+                        .background(if (activo) acento else BordeFuerte)
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            Text("Pensando en tu dispositivo…", fontSize = 12.sp, color = Gris)
         }
-        Spacer(Modifier.width(4.dp))
-        Text("Pensando en tu dispositivo…", fontSize = 12.sp, color = Gris)
     }
 }
 
