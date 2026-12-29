@@ -44,7 +44,8 @@ bool process_tokens(llama_context *ctx, llama_batch_ext *batch,
 }
 
 bool emit_token(JNIEnv *env, jobject callback, jmethodID on_token,
-                const llama_vocab *vocab, llama_token token) {
+                const llama_vocab *vocab, llama_token token,
+                std::string &pending_utf8) {
     std::vector<char> buffer(128);
     int32_t size = llama_token_to_piece(vocab, token, buffer.data(),
                                         static_cast<int32_t>(buffer.size()), 0, true);
@@ -53,9 +54,90 @@ bool emit_token(JNIEnv *env, jobject callback, jmethodID on_token,
         size = llama_token_to_piece(vocab, token, buffer.data(),
                                     static_cast<int32_t>(buffer.size()), 0, true);
     }
-    if (size <= 0) return size == 0;
+    if (size < 0) return false;
+    pending_utf8.append(buffer.data(), static_cast<size_t>(size));
 
-    jstring piece = env->NewStringUTF(std::string(buffer.data(), size).c_str());
+    // Token pieces may split a multi-byte UTF-8 character. Convert only complete
+    // code points to UTF-16 before crossing JNI; NewStringUTF is not safe for
+    // arbitrary token byte fragments or four-byte UTF-8 characters.
+    std::u16string utf16;
+    size_t consumed = 0;
+    while (consumed < pending_utf8.size()) {
+        const auto *bytes = reinterpret_cast<const unsigned char *>(pending_utf8.data());
+        const unsigned char lead = bytes[consumed];
+        uint32_t codepoint = 0;
+        size_t width = 0;
+        if (lead <= 0x7F) {
+            codepoint = lead;
+            width = 1;
+        } else if ((lead & 0xE0) == 0xC0) {
+            codepoint = lead & 0x1F;
+            width = 2;
+        } else if ((lead & 0xF0) == 0xE0) {
+            codepoint = lead & 0x0F;
+            width = 3;
+        } else if ((lead & 0xF8) == 0xF0) {
+            codepoint = lead & 0x07;
+            width = 4;
+        } else {
+            codepoint = 0xFFFD;
+            width = 1;
+        }
+        if (consumed + width > pending_utf8.size()) break;
+
+        bool valid = true;
+        for (size_t j = 1; j < width; ++j) {
+            const unsigned char continuation = bytes[consumed + j];
+            if ((continuation & 0xC0) != 0x80) {
+                valid = false;
+                break;
+            }
+            codepoint = (codepoint << 6) | (continuation & 0x3F);
+        }
+        if ((width == 2 && codepoint < 0x80) ||
+            (width == 3 && codepoint < 0x800) ||
+            (width == 4 && codepoint < 0x10000) ||
+            codepoint > 0x10FFFF ||
+            (codepoint >= 0xD800 && codepoint <= 0xDFFF)) {
+            valid = false;
+        }
+        if (!valid) {
+            codepoint = 0xFFFD;
+            width = 1;
+        }
+
+        if (codepoint <= 0xFFFF) {
+            utf16.push_back(static_cast<char16_t>(codepoint));
+        } else {
+            codepoint -= 0x10000;
+            utf16.push_back(static_cast<char16_t>(0xD800 + (codepoint >> 10)));
+            utf16.push_back(static_cast<char16_t>(0xDC00 + (codepoint & 0x3FF)));
+        }
+        consumed += width;
+    }
+
+    if (consumed > 0) pending_utf8.erase(0, consumed);
+    if (utf16.empty()) return true;
+
+    jstring piece = env->NewString(
+            reinterpret_cast<const jchar *>(utf16.data()),
+            static_cast<jsize>(utf16.size()));
+    if (piece == nullptr) return false;
+    const jboolean keep_going = env->CallBooleanMethod(callback, on_token, piece);
+    env->DeleteLocalRef(piece);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return false;
+    }
+    return keep_going == JNI_TRUE;
+}
+
+bool flush_pending_utf8(JNIEnv *env, jobject callback, jmethodID on_token,
+                        std::string &pending_utf8) {
+    if (pending_utf8.empty()) return true;
+    const jchar replacement = 0xFFFD;
+    jstring piece = env->NewString(&replacement, 1);
+    pending_utf8.clear();
     if (piece == nullptr) return false;
     const jboolean keep_going = env->CallBooleanMethod(callback, on_token, piece);
     env->DeleteLocalRef(piece);
@@ -206,11 +288,12 @@ Java_com_avambella_localai_bridge_NativeLlama_nativeGenerate(
     }
 
     int32_t generated = 0;
+    std::string pending_utf8;
     while (success && !g_cancel_generation.load() &&
            generated < generation_limit) {
         const llama_token next = llama_sampler_sample(sampler, g_context, -1);
         if (llama_vocab_is_eog(vocab, next)) break;
-        if (!emit_token(env, callback, on_token, vocab, next)) {
+        if (!emit_token(env, callback, on_token, vocab, next, pending_utf8)) {
             if (!env->ExceptionCheck()) g_cancel_generation.store(true);
             break;
         }
@@ -233,6 +316,9 @@ Java_com_avambella_localai_bridge_NativeLlama_nativeGenerate(
         }
     }
 
+    if (success && !g_cancel_generation.load()) {
+        success = flush_pending_utf8(env, callback, on_token, pending_utf8);
+    }
     llama_sampler_free(sampler);
     llama_batch_ext_free(batch);
     return success && !g_cancel_generation.load() ? JNI_TRUE : JNI_FALSE;
