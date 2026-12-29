@@ -9,6 +9,8 @@ package com.avambella.localai.bridge
  * [TokenCallback]. The native bridge applies the GGUF chat template when the model provides one.
  */
 object NativeLlama {
+    data class ChatMessage(val role: String, val content: String)
+
     fun interface TokenCallback {
         /** Return false to stop generation. Called on the generation worker thread. */
         fun onToken(token: String): Boolean
@@ -62,11 +64,27 @@ object NativeLlama {
         prompt: String,
         maxTokens: Int = 128,
         onToken: TokenCallback
+    ): Boolean = generate(listOf(ChatMessage("user", prompt)), maxTokens, onToken)
+
+    /** Applies the GGUF chat template to a genuine role/content sequence. */
+    fun generate(
+        messages: List<ChatMessage>,
+        maxTokens: Int = 128,
+        onToken: TokenCallback
     ): Boolean {
-        require(prompt.isNotBlank()) { "Prompt must not be blank" }
+        require(messages.isNotEmpty()) { "At least one chat message is required" }
+        require(messages.size <= 32) { "Conversation history is too long" }
+        require(messages.all { it.role in setOf("system", "user", "assistant") && it.content.isNotBlank() }) {
+            "Chat messages contain an invalid role or empty content"
+        }
         if (!loadIfAvailable()) return false
         return try {
-            nativeGenerate(prompt, maxTokens, onToken)
+            nativeGenerateConversation(
+                messages.map { it.role }.toTypedArray(),
+                messages.map { it.content }.toTypedArray(),
+                maxTokens,
+                onToken
+            )
         } catch (_: UnsatisfiedLinkError) {
             false
         }
@@ -102,8 +120,9 @@ object NativeLlama {
 
     private external fun nativeRuntimeVersion(): String
     private external fun nativeLoadModel(modelPath: String, contextSize: Int): Boolean
-    private external fun nativeGenerate(
-        prompt: String,
+    private external fun nativeGenerateConversation(
+        roles: Array<String>,
+        contents: Array<String>,
         maxTokens: Int,
         callback: TokenCallback
     ): Boolean
