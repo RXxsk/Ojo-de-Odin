@@ -69,7 +69,8 @@ fun Ajustes(
     modifier: Modifier = Modifier,
     onOpenChat: () -> Unit = {},
     onOpenModels: () -> Unit = {},
-    onOpenVoice: () -> Unit = {}
+    onOpenVoice: () -> Unit = {},
+    initialSheet: String? = null
 ) {
     var query by remember { mutableStateOf("") }
     var accent by remember { mutableStateOf(SViolet) }
@@ -88,7 +89,7 @@ fun Ajustes(
     var encrypt by remember { mutableStateOf(true) }
     var animations by remember { mutableStateOf(true) }
     var selectedModel by remember { mutableStateOf("Qwen 2.5 · 7B") }
-    var sheet by remember { mutableStateOf<String?>(null) }
+    var sheet by remember(initialSheet) { mutableStateOf(initialSheet) }
     var toast by remember { mutableStateOf<String?>(null) }
     val bg = if (darkTheme) Color(0xFF121214) else SBg
     val surface = if (darkTheme) Color(0xFF1A1A1C) else SSurface
