@@ -10,8 +10,8 @@
     </style>
     <style name="Theme.OjoDeOdin.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/odin_black</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/odin_splash_animated</item>
-        <item name="windowSplashScreenAnimationDuration">3000</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/odin_splash_placeholder</item>
+        <item name="windowSplashScreenAnimationDuration">1</item>
         <item name="postSplashScreenTheme">@style/Theme.OjoDeOdin</item>
     </style>
 </resources>
