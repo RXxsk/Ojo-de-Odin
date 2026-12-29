@@ -85,7 +85,15 @@ fun SkillManager() {
                             output.toByteArray()
                         } ?: throw IllegalStateException("No se pudo leer el archivo.")
                         val source = String(bytes, Charsets.UTF_8)
-                        repository.importSkill(id, source)
+                        // Generic filenames such as SKILL.md must not overwrite a
+                        // previously imported skill with the same derived identifier.
+                        val existingIds = repository.listSkills().mapTo(mutableSetOf()) { it.id }
+                        val uniqueId = if (id in existingIds) {
+                            "${id.take(48)}-${System.currentTimeMillis().toString(36)}"
+                        } else {
+                            id
+                        }
+                        repository.importSkill(uniqueId, source)
                     }
                     skills = withContext(Dispatchers.IO) { repository.listSkills() }
                     message = "Skill «${imported.name}» importada."
