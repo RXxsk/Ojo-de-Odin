@@ -6,6 +6,8 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
 import java.util.UUID
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -27,7 +29,9 @@ class AndroidCredentialVault(context: Context) {
     fun put(secret: CharArray): String {
         require(secret.isNotEmpty()) { "Credential cannot be empty" }
         val reference = "credential-${UUID.randomUUID()}"
-        val plaintext = String(secret).toByteArray(Charsets.UTF_8)
+        val encoded = Charsets.UTF_8.newEncoder().encode(CharBuffer.wrap(secret))
+        val plaintext = ByteArray(encoded.remaining())
+        encoded.get(plaintext)
         try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
@@ -56,7 +60,8 @@ class AndroidCredentialVault(context: Context) {
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
             val plaintext = cipher.doFinal(ciphertext)
             try {
-                String(plaintext, Charsets.UTF_8).toCharArray()
+                val decoded = Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(plaintext))
+                CharArray(decoded.remaining()).also { decoded.get(it) }
             } finally {
                 plaintext.fill(0)
             }
