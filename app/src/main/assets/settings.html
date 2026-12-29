@@ -1,0 +1,1276 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Ajustes de IA local</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --c:#8B6CFF;
+    --bg:#000; --surface:#0f0f0f; --surface2:#161616; --surface3:#1c1c1e;
+    --border:#222; --border2:#333;
+    --text:#fff; --gray:#8e8e93; --gray2:#5c5c60;
+    --pink:#FF5C8A; --teal:#00D1B2; --amber:#FFB020; --blue:#3EA6FF; --green:#9BE15D; --red:#FF453A;
+    --radius:18px; --ts:1;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:#000;color:var(--text);
+    font-family:Inter,system-ui,-apple-system,sans-serif;
+    display:flex;justify-content:center;
+  }
+  button,input{font:inherit;color:inherit;background:none;border:0}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+  [hidden]{display:none!important}
+  ::selection{background:var(--c);color:#000}
+
+  .phone{
+    position:relative;width:100%;max-width:430px;height:100dvh;
+    display:flex;flex-direction:column;background:var(--bg);overflow:hidden;
+    transition:background .3s;
+  }
+  @media (min-width:520px){
+    .phone{border-left:1px solid #1a1a1a;border-right:1px solid #1a1a1a}
+  }
+  .phone.tema-oscuro{--bg:#121214;--surface:#1a1a1c;--surface2:#222224;--surface3:#2a2a2c;--border:#2c2c2e;--border2:#3d3d40}
+  .phone.sin-anim *, .phone.sin-anim *::before, .phone.sin-anim *::after{animation:none!important;transition:none!important}
+
+  /* ---------- Cabecera ---------- */
+  header{flex:none;padding:16px 16px 10px;background:var(--bg);z-index:5;transition:background .3s}
+  .head-row{display:flex;align-items:flex-start;gap:12px}
+  .head-text{flex:1;min-width:0}
+  h1{font-size:calc(28px * var(--ts));font-weight:800;letter-spacing:-.8px;line-height:1.1}
+  .head-sub{margin-top:4px;font-size:calc(12.5px * var(--ts));color:var(--gray);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 9px var(--teal)}
+  .avatar{
+    flex:none;width:44px;height:44px;border-radius:50%;position:relative;display:grid;place-items:center;
+  }
+  .avatar .ring{
+    position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(transparent,var(--c),#fff,transparent 42%,transparent 62%,var(--c),transparent);
+    -webkit-mask:radial-gradient(closest-side,transparent 88%,#000 89%);
+            mask:radial-gradient(closest-side,transparent 88%,#000 89%);
+    animation:girar 7s linear infinite;transition:background .4s;
+  }
+  .avatar .core{
+    width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff,var(--c) 58%,#000 135%);
+    box-shadow:0 0 18px -2px var(--c);transition:background .4s,box-shadow .4s;
+  }
+  @keyframes girar{to{rotate:360deg}}
+
+  .search{
+    margin-top:14px;display:flex;align-items:center;gap:9px;height:44px;padding:0 14px;
+    border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--gray);
+    transition:border-color .2s;
+  }
+  .search:focus-within{border-color:var(--border2)}
+  .search svg{width:17px;height:17px;flex:none}
+  .search input{flex:1;min-width:0;background:none;border:0;outline:none;font-size:14.5px;color:#fff}
+  .search input::placeholder{color:var(--gray2)}
+  .search .clear{
+    flex:none;width:28px;height:28px;border-radius:50%;background:var(--surface3);
+    display:grid;place-items:center;color:var(--gray);
+  }
+  .search .clear svg{width:12px;height:12px}
+
+  /* ---------- Contenido ---------- */
+  main{
+    flex:1;overflow-y:auto;overscroll-behavior:contain;
+    padding:6px 16px 22px;scrollbar-width:none;
+  }
+  main::-webkit-scrollbar{display:none}
+
+  /* Tarjeta de estado */
+  .status-card{
+    position:relative;overflow:hidden;border:1px solid var(--border);border-radius:22px;
+    background:var(--surface);padding:18px;margin-bottom:22px;isolation:isolate;
+  }
+  .status-card .halo{
+    position:absolute;inset:-70px -30px auto;height:200px;z-index:-1;pointer-events:none;
+    background:radial-gradient(circle at 78% 30%,var(--c),transparent 62%);
+    opacity:.38;transition:background .4s;
+  }
+  .sc-top{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+  .sc-top .pill{margin-left:auto}
+  .sc-orb{position:relative;flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center}
+  .sc-orb .ring{
+    position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(transparent,var(--c),#fff,transparent 40%,transparent 60%,var(--c),transparent);
+    -webkit-mask:radial-gradient(closest-side,transparent 89%,#000 90%);
+            mask:radial-gradient(closest-side,transparent 89%,#000 90%);
+    animation:girar 6s linear infinite;transition:background .4s;
+  }
+  .sc-orb .core{
+    width:27px;height:27px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff,var(--c) 55%,#000 130%);
+    box-shadow:0 0 24px -3px var(--c);transition:background .4s,box-shadow .4s;
+    animation:latir 3.2s ease-in-out infinite;
+  }
+  @keyframes latir{50%{transform:scale(1.08)}}
+  .sc-meta{flex:1 1 170px;min-width:0}
+  .sc-label{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--gray)}
+  .sc-name{font-size:calc(18px * var(--ts));font-weight:800;letter-spacing:-.4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sc-specs{font-size:calc(12px * var(--ts));color:var(--gray);margin-top:2px}
+  .pill{
+    flex:none;font-size:11px;font-weight:800;padding:6px 11px;border-radius:20px;
+    background:var(--c);color:#000;transition:background .35s;white-space:nowrap;
+  }
+  .sc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:16px}
+  .stat{
+    border:1px solid var(--border);border-radius:14px;background:#00000055;
+    padding:11px 12px;min-width:0;
+  }
+  .phone.tema-oscuro .stat{background:#00000033}
+  .stat b{display:block;font-size:calc(15px * var(--ts));font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+  .stat span{display:block;font-size:10.5px;color:var(--gray);margin-top:2px;line-height:1.3}
+  .sc-foot{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12px;color:var(--gray)}
+  .sc-foot svg{width:15px;height:15px;color:var(--teal);flex:none}
+  .sc-foot b{color:#e8e8ec;font-weight:600}
+
+  /* Secciones */
+  .section{margin-bottom:22px}
+  .section h2{
+    font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    color:var(--gray);margin:0 4px 9px;display:flex;align-items:center;gap:8px;
+  }
+  .section h2 .s-dot{width:7px;height:7px;border-radius:50%;background:var(--sc,var(--c))}
+  .card{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);overflow:hidden}
+  .row{
+    display:flex;align-items:center;gap:12px;padding:13px 14px;min-height:60px;
+    width:100%;text-align:left;position:relative;
+  }
+  .row + .row::before{
+    content:"";position:absolute;top:0;left:62px;right:0;height:1px;background:var(--border);
+  }
+  button.row{transition:background .15s}
+  button.row:hover{background:var(--surface2)}
+  button.row:active{background:var(--surface3)}
+  .row .ic{
+    flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:#000;
+  }
+  .row .ic svg{width:18px;height:18px}
+  .row .meta{flex:1;min-width:0}
+  .row .label{display:block;font-size:calc(14.5px * var(--ts));font-weight:600;letter-spacing:-.15px;line-height:1.3}
+  .row .sub{display:block;font-size:calc(12px * var(--ts));color:var(--gray);margin-top:2px;line-height:1.4}
+  .row .value{flex:none;font-size:13px;font-weight:600;color:var(--gray);text-align:right;max-width:44%}
+  .row .chev{flex:none;color:var(--gray2);display:grid;place-items:center}
+  .row .chev svg{width:16px;height:16px}
+  .row.danger .label{color:var(--red)}
+  .row .mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.5px}
+  .ok-pill{
+    flex:none;font-size:10.5px;font-weight:800;letter-spacing:.2px;padding:4px 9px;border-radius:14px;
+    background:#00D1B222;color:var(--teal);border:1px solid #00D1B255;white-space:nowrap;
+  }
+  .off-pill{
+    flex:none;font-size:10.5px;font-weight:800;letter-spacing:.2px;padding:4px 9px;border-radius:14px;
+    background:var(--surface3);color:var(--gray);border:1px solid var(--border2);white-space:nowrap;
+  }
+
+  /* Interruptor */
+  .switch{
+    flex:none;width:52px;height:32px;border-radius:20px;background:#2c2c2e;
+    position:relative;transition:background .25s;min-height:32px;
+  }
+  .switch::after{
+    content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;
+    background:#8e8e93;transition:transform .25s cubic-bezier(.3,.9,.3,1),background .25s;
+  }
+  .switch[aria-checked="true"]{background:var(--c)}
+  .switch[aria-checked="true"]::after{transform:translateX(20px);background:#fff}
+
+  /* Slider */
+  .row.slider-row{flex-wrap:wrap}
+  .slider-box{flex:1 1 100%;padding:2px 2px 2px 48px}
+  .slider-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+  .slider-head .ends{font-size:11px;color:var(--gray2);font-weight:600}
+  .slider-val{
+    font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:14px;
+    background:var(--c);color:#000;transition:background .35s;font-variant-numeric:tabular-nums;
+  }
+  input[type="range"]{
+    -webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{
+    height:6px;border-radius:3px;
+    background:linear-gradient(90deg,var(--c) var(--fill,50%),#2c2c2e var(--fill,50%));
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;
+    margin-top:-9px;box-shadow:0 2px 10px #00000090;border:0;
+  }
+  input[type="range"]::-moz-range-track{height:6px;border-radius:3px;background:#2c2c2e}
+  input[type="range"]::-moz-range-progress{height:6px;border-radius:3px;background:var(--c)}
+  input[type="range"]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 10px #00000090}
+
+  /* Segmentado */
+  .row.seg-row{flex-wrap:wrap}
+  .segmented{
+    flex:1 1 100%;margin-left:48px;display:flex;gap:3px;padding:3px;
+    border:1px solid var(--border);border-radius:14px;background:#00000066;
+  }
+  .phone.tema-oscuro .segmented{background:#00000040}
+  .segmented button{
+    flex:1;height:38px;border-radius:11px;font-size:13px;font-weight:700;color:var(--gray);
+    transition:background .2s,color .2s;min-width:0;padding:0 6px;
+  }
+  .segmented button[aria-pressed="true"]{background:#fff;color:#000}
+  .segmented button:not([aria-pressed="true"]):hover{color:#fff}
+
+  /* Muestras de acento */
+  .swatches{display:flex;gap:10px;padding:4px 2px 4px 48px;flex:1 1 100%;flex-wrap:wrap}
+  .swatch{
+    width:40px;height:40px;border-radius:50%;position:relative;flex:none;
+    transition:transform .15s;
+  }
+  .swatch:active{transform:scale(.9)}
+  .swatch[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px #fff}
+  .swatch svg{
+    position:absolute;inset:0;margin:auto;width:17px;height:17px;color:#000;opacity:0;
+  }
+  .swatch[aria-pressed="true"] svg{opacity:1}
+
+  /* Prueba de voz */
+  .voice-test{padding:14px;border-top:1px solid var(--border)}
+  .vt-phrase{font-size:calc(13px * var(--ts));color:var(--gray);line-height:1.5;margin-bottom:12px}
+  .vt-phrase b{color:#e8e8ec;font-weight:600}
+  .vt-row{display:flex;align-items:center;gap:12px}
+  .vt-btn{
+    flex:none;height:44px;padding:0 20px;border-radius:22px;background:#fff;color:#000;
+    font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;
+    transition:transform .15s;
+  }
+  .vt-btn:active{transform:scale(.96)}
+  .vt-btn svg{width:15px;height:15px}
+  .vt-btn.playing{background:var(--pink);color:#fff}
+  .eq{flex:1;display:flex;align-items:center;gap:3px;height:40px;overflow:hidden;min-width:0}
+  .eq i{
+    flex:none;width:3.5px;border-radius:2px;background:var(--c);height:5px;opacity:.35;
+    transition:background .35s;
+  }
+  .eq.playing i{opacity:1;animation:eq 0.9s ease-in-out infinite alternate}
+  @keyframes eq{from{height:calc(var(--h,24px) * .22)}to{height:var(--h,24px)}}
+  .vt-time{flex:none;font-size:12px;font-weight:700;color:var(--gray);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+
+  /* Almacenamiento */
+  .storage{padding:15px 14px 13px}
+  .storage-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:11px}
+  .storage-head b{font-size:calc(15px * var(--ts));font-weight:800;letter-spacing:-.3px}
+  .storage-head span{font-size:12px;color:var(--gray)}
+  .usage-bar{display:flex;height:12px;border-radius:7px;overflow:hidden;background:#242426;gap:2px}
+  .usage-bar i{display:block;height:100%;transition:width .5s cubic-bezier(.3,.9,.3,1)}
+  .legend{display:grid;gap:7px;margin-top:13px}
+  .legend div{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--gray)}
+  .legend .sw{flex:none;width:10px;height:10px;border-radius:3.5px}
+  .legend b{color:#e8e8ec;font-weight:600;flex:1}
+  .legend span{font-variant-numeric:tabular-nums}
+
+  .no-results{
+    text-align:center;padding:44px 20px;color:var(--gray);
+  }
+  .no-results .nr-ic{
+    width:56px;height:56px;margin:0 auto 14px;border-radius:18px;
+    border:1px solid var(--border);background:var(--surface);
+    display:grid;place-items:center;color:var(--gray2);
+  }
+  .no-results .nr-ic svg{width:24px;height:24px}
+  .no-results strong{display:block;font-size:15px;color:#fff;font-weight:700}
+  .no-results p{font-size:13px;margin-top:5px;line-height:1.5}
+
+  .foot-note{text-align:center;font-size:11.5px;color:var(--gray2);line-height:1.55;padding:2px 18px 4px}
+
+  /* ---------- Barra inferior ---------- */
+  nav.tabbar{
+    flex:none;display:flex;gap:2px;
+    padding:8px 10px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    border-top:1px solid var(--border);background:var(--bg);transition:background .3s;
+  }
+  .tab{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:7px 2px 5px;border-radius:14px;color:var(--gray);
+    font-size:11px;font-weight:700;transition:color .2s,background .2s;min-height:52px;
+  }
+  .tab svg{width:22px;height:22px}
+  .tab:hover{color:#fff}
+  .tab.active{color:var(--c)}
+  .tab.active .tab-ic{
+    background:color-mix(in srgb,var(--c) 16%,transparent);
+  }
+  .tab-ic{
+    display:grid;place-items:center;width:46px;height:28px;border-radius:14px;
+    transition:background .25s;
+  }
+
+  /* ---------- Hojas inferiores ---------- */
+  .overlay{
+    position:absolute;inset:0;background:#000000a6;z-index:20;
+    opacity:0;pointer-events:none;transition:opacity .25s;
+  }
+  .overlay.open{opacity:1;pointer-events:auto}
+  .sheet{
+    position:absolute;left:0;right:0;bottom:0;z-index:21;
+    background:var(--surface);border-top:1px solid var(--border);
+    border-radius:24px 24px 0 0;
+    padding:10px 16px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateY(105%);transition:transform .32s cubic-bezier(.3,.9,.3,1);
+    max-height:86dvh;overflow-y:auto;scrollbar-width:none;
+  }
+  .sheet::-webkit-scrollbar{display:none}
+  .sheet.open{transform:translateY(0)}
+  .grab{width:40px;height:4.5px;border-radius:3px;background:#333;margin:2px auto 14px}
+  .sheet h2{font-size:18px;font-weight:800;letter-spacing:-.4px}
+  .sheet .sheet-sub{font-size:12.5px;color:var(--gray);margin-top:4px;line-height:1.5}
+
+  .model-list{display:grid;gap:10px;margin-top:16px}
+  .model-item{
+    display:flex;align-items:center;gap:12px;text-align:left;width:100%;
+    padding:14px;border-radius:var(--radius);
+    border:1px solid var(--border);background:var(--surface2);
+    transition:border-color .2s;
+  }
+  .model-item:hover{border-color:var(--border2)}
+  .model-item.in-use{border-color:var(--mc,#fff);box-shadow:inset 0 0 0 1px var(--mc,#fff)}
+  .model-item .m-dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--mc);box-shadow:0 0 10px var(--mc)}
+  .model-item .m-meta{flex:1;min-width:0}
+  .model-item .m-name{font-size:14.5px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .model-item .m-badge{
+    font-size:10px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;
+    padding:2.5px 8px;border-radius:12px;background:#fff;color:#000;
+  }
+  .model-item .m-specs{display:block;font-size:11.5px;color:var(--gray);margin-top:3px;line-height:1.45}
+  .m-check{
+    flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+    border:1.5px solid var(--border2);color:transparent;
+  }
+  .m-check svg{width:13px;height:13px}
+  .model-item.in-use .m-check{background:var(--mc);border-color:var(--mc);color:#000}
+
+  .confirm-icon{
+    width:54px;height:54px;border-radius:18px;margin:4px auto 14px;
+    background:#FF453A1f;border:1px solid #FF453A44;color:var(--red);
+    display:grid;place-items:center;
+  }
+  .confirm-icon svg{width:25px;height:25px}
+  .sheet.center{text-align:center}
+  .sheet.center .sheet-sub{max-width:320px;margin-left:auto;margin-right:auto}
+  .confirm-actions{display:grid;gap:10px;margin-top:20px}
+  .btn-danger{
+    height:52px;border-radius:26px;background:var(--red);color:#fff;
+    font-size:15px;font-weight:800;transition:transform .15s;
+  }
+  .btn-danger:active{transform:scale(.98)}
+  .btn-cancel{
+    height:52px;border-radius:26px;border:1px solid var(--border2);background:var(--surface2);
+    font-size:15px;font-weight:700;
+  }
+
+  .license-list{display:grid;gap:10px;margin-top:16px;text-align:left}
+  .license-item{
+    border:1px solid var(--border);border-radius:14px;background:var(--surface2);padding:13px 14px;
+  }
+  .license-item b{display:block;font-size:13.5px;font-weight:700}
+  .license-item span{display:block;font-size:12px;color:var(--gray);margin-top:3px;line-height:1.5}
+
+  .toast{
+    position:absolute;left:50%;bottom:104px;transform:translate(-50%,16px);z-index:30;
+    background:#fff;color:#000;font-size:12.5px;font-weight:700;
+    padding:10px 16px;border-radius:20px;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;white-space:nowrap;max-width:92%;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+  <!-- ===== Cabecera ===== -->
+  <header>
+    <div class="head-row">
+      <div class="head-text">
+        <h1>Ajustes</h1>
+        <p class="head-sub"><span class="dot" aria-hidden="true"></span>Todo corre en tu teléfono · 100% local</p>
+      </div>
+      <div class="avatar" aria-hidden="true"><div class="ring"></div><div class="core"></div></div>
+    </div>
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" id="searchSettings" placeholder="Buscar en ajustes…" aria-label="Buscar en ajustes" autocomplete="off">
+      <button class="clear" id="btnClearSearch" aria-label="Limpiar búsqueda" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </label>
+  </header>
+
+  <!-- ===== Contenido ===== -->
+  <main id="scroll" aria-label="Ajustes">
+
+    <!-- Estado -->
+    <section class="status-card" id="statusCard" aria-label="Estado del modelo activo">
+      <div class="halo" aria-hidden="true"></div>
+      <div class="sc-top">
+        <div class="sc-orb" aria-hidden="true"><div class="ring"></div><div class="core"></div></div>
+        <div class="sc-meta">
+          <p class="sc-label">Modelo activo</p>
+          <p class="sc-name" id="scName">Qwen 2.5 · 7B</p>
+          <p class="sc-specs" id="scSpecs">Q4_K_M · 4,7 GB · contexto 8K</p>
+        </div>
+        <span class="pill">Sin conexión necesaria</span>
+      </div>
+      <div class="sc-stats">
+        <div class="stat"><b id="scSpeed">~18 tok/s</b><span>Velocidad de respuesta</span></div>
+        <div class="stat"><b id="scRam">5,2 GB</b><span>RAM en uso</span></div>
+        <div class="stat"><b id="scTemp">0,7</b><span>Temperatura</span></div>
+      </div>
+      <p class="sc-foot">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span><b>Nada sale de tu teléfono.</b> Ni tus chats, ni tus archivos, ni tu voz.</span>
+      </p>
+    </section>
+
+    <!-- ===== Modelo ===== -->
+    <section class="section" data-section style="--sc:#8B6CFF">
+      <h2><span class="s-dot" aria-hidden="true"></span>Modelo</h2>
+      <div class="card">
+        <button class="row" id="rowModel" data-search="modelo predeterminado qwen llama mistral phi gemma elegir cambiar" aria-haspopup="dialog">
+          <span class="ic" style="background:#8B6CFF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg></span>
+          <span class="meta">
+            <span class="label">Modelo predeterminado</span>
+            <span class="sub">El que responde al abrir un chat nuevo</span>
+          </span>
+          <span class="value" id="modelValue">Qwen 2.5 · 7B</span>
+          <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+
+        <div class="row slider-row" data-search="temperatura creatividad precision aleatoriedad">
+          <span class="ic" style="background:#FF6B4A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg></span>
+          <span class="meta">
+            <span class="label">Temperatura</span>
+            <span class="sub">Qué tan creativas o precisas son las respuestas</span>
+          </span>
+          <div class="slider-box">
+            <div class="slider-head">
+              <span class="ends">Preciso</span>
+              <span class="slider-val" id="tempVal">0,7</span>
+              <span class="ends">Creativo</span>
+            </div>
+            <input type="range" id="tempSlider" min="0" max="1" step="0.05" value="0.7" aria-label="Temperatura del modelo">
+          </div>
+        </div>
+
+        <div class="row seg-row" data-search="contexto maximo tokens memoria conversacion 2k 4k 8k">
+          <span class="ic" style="background:#3EA6FF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span>
+          <span class="meta">
+            <span class="label">Contexto máximo</span>
+            <span class="sub">Cuánto recuerda de la conversación. Más contexto usa más RAM</span>
+          </span>
+          <div class="segmented" id="segContext" role="group" aria-label="Contexto máximo">
+            <button data-val="2K" aria-pressed="false">2K</button>
+            <button data-val="4K" aria-pressed="false">4K</button>
+            <button data-val="8K" aria-pressed="true">8K</button>
+          </div>
+        </div>
+
+        <div class="row seg-row" data-search="hilos cpu nucleos procesador rendimiento">
+          <span class="ic" style="background:#00D1B2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></span>
+          <span class="meta">
+            <span class="label">Hilos de CPU</span>
+            <span class="sub">Núcleos dedicados a generar texto</span>
+          </span>
+          <div class="segmented" id="segThreads" role="group" aria-label="Hilos de CPU">
+            <button data-val="Auto" aria-pressed="true">Auto</button>
+            <button data-val="4" aria-pressed="false">4</button>
+            <button data-val="6" aria-pressed="false">6</button>
+            <button data-val="8" aria-pressed="false">8</button>
+          </div>
+        </div>
+
+        <div class="row" data-search="gpu aceleracion grafica vulkan velocidad">
+          <span class="ic" style="background:#FFB020"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4M8 10v4"/><circle cx="16" cy="12" r="1.6"/></svg></span>
+          <span class="meta">
+            <span class="label">Usar GPU</span>
+            <span class="sub">Acelera la generación con la gráfica del teléfono</span>
+          </span>
+          <button class="switch" role="switch" aria-checked="true" aria-label="Usar GPU" data-setting="gpu" data-on="GPU activada" data-off="GPU desactivada, solo CPU"></button>
+        </div>
+
+        <div class="row" data-search="streaming respuestas palabra por palabra tiempo real">
+          <span class="ic" style="background:#FF5C8A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg></span>
+          <span class="meta">
+            <span class="label">Respuestas en streaming</span>
+            <span class="sub">El texto aparece palabra por palabra mientras se genera</span>
+          </span>
+          <button class="switch" role="switch" aria-checked="true" aria-label="Respuestas en streaming" data-setting="streaming" data-on="Streaming activado" data-off="Streaming desactivado"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Voz ===== -->
+    <section class="section" data-section style="--sc:#FF5C8A">
+      <h2><span class="s-dot" aria-hidden="true"></span>Voz</h2>
+      <div class="card">
+        <button class="row" id="rowVoice" data-search="voz dora kokoro ef_dora elegida femenina">
+          <span class="ic" style="background:#FF5C8A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg></span>
+          <span class="meta">
+            <span class="label">Voz elegida</span>
+            <span class="sub">Dora · <span class="mono">ef_dora</span> · Kokoro-82M, femenina en español</span>
+          </span>
+          <span class="ok-pill">Activa</span>
+          <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+
+        <div class="row" data-search="paquete de voz kokoro descargado 295 mb variante gpu modelo voz">
+          <span class="ic" style="background:#8B6CFF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg></span>
+          <span class="meta">
+            <span class="label">Paquete de voz</span>
+            <span class="sub">295 MB · variante GPU · habla sin internet</span>
+          </span>
+          <span class="ok-pill">Descargado</span>
+        </div>
+
+        <div class="row slider-row" data-search="velocidad de lectura voz hablar rapido lento">
+          <span class="ic" style="background:#3EA6FF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></span>
+          <span class="meta">
+            <span class="label">Velocidad de lectura</span>
+            <span class="sub">Qué tan rápido lee Dora las respuestas</span>
+          </span>
+          <div class="slider-box">
+            <div class="slider-head">
+              <span class="ends">0,5×</span>
+              <span class="slider-val" id="voiceSpeedVal">1,0×</span>
+              <span class="ends">1,5×</span>
+            </div>
+            <input type="range" id="voiceSpeedSlider" min="0.5" max="1.5" step="0.1" value="1" aria-label="Velocidad de lectura de la voz">
+          </div>
+        </div>
+
+        <div class="row" data-search="leer respuestas automaticamente voz automatica hablar sola">
+          <span class="ic" style="background:#00D1B2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.6 5.4a9 9 0 0 1 0 13.2"/></svg></span>
+          <span class="meta">
+            <span class="label">Leer respuestas automáticamente</span>
+            <span class="sub">Dora lee cada respuesta apenas termina de generarse</span>
+          </span>
+          <button class="switch" role="switch" aria-checked="true" aria-label="Leer respuestas automáticamente" data-setting="autoRead" data-on="Dora leerá las respuestas sola" data-off="Lectura automática desactivada"></button>
+        </div>
+
+        <button class="row" id="rowLanguage" data-search="idioma espanol lenguaje voz">
+          <span class="ic" style="background:#FFB020"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+          <span class="meta">
+            <span class="label">Idioma</span>
+            <span class="sub">De la interfaz y de la voz</span>
+          </span>
+          <span class="value">Español</span>
+          <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+
+        <div class="voice-test" data-search="probar voz escuchar dora prueba audio">
+          <p class="vt-phrase">Frase de prueba: <b>«Hola, soy Dora. Te leo las respuestas sin usar internet.»</b></p>
+          <div class="vt-row">
+            <button class="vt-btn" id="btnVoiceTest" aria-label="Probar la voz de Dora">
+              <svg id="vtIconPlay" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+              <svg id="vtIconStop" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+              <span id="vtLabel">Probar voz</span>
+            </button>
+            <div class="eq" id="eq" aria-hidden="true"></div>
+            <span class="vt-time" id="vtTime">0:00</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Privacidad ===== -->
+    <section class="section" data-section style="--sc:#00D1B2">
+      <h2><span class="s-dot" aria-hidden="true"></span>Privacidad</h2>
+      <div class="card">
+        <div class="row" data-search="modo sin internet offline red datos conexion">
+          <span class="ic" style="background:#00D1B2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 2 20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76"/><path d="M12 20h.01"/></svg></span>
+          <span class="meta">
+            <span class="label">Modo sin internet</span>
+            <span class="sub">La app no hace ninguna conexión de red</span>
+          </span>
+          <button class="switch" role="switch" aria-checked="true" aria-label="Modo sin internet" data-setting="offline" data-on="Modo sin internet activado" data-off="Ojo: la app podrá conectarse a la red"></button>
+        </div>
+
+        <div class="row" data-search="guardar historial chats conversaciones">
+          <span class="ic" style="background:#3EA6FF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg></span>
+          <span class="meta">
+            <span class="label">Guardar historial de chats</span>
+            <span class="sub">Las conversaciones quedan en este teléfono</span>
+          </span>
+          <button class="switch" role="switch" aria-checked="true" aria-label="Guardar historial de chats" data-setting="history" data-on="Historial activado" data-off="Los chats nuevos no se guardarán"></button>
+        </div>
+
+        <div class="row" data-search="cifrar chats cifrado seguridad clave dispositivo">
+          <span class="ic" style="background:#8B6CFF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <span class="meta">
+            <span class="label">Cifrar chats en el dispositivo</span>
+            <span class="sub">Protegidos con la clave del propio teléfono</span>
+          </span>
+          <button class="switch" role="switch" aria-checked="true" aria-label="Cifrar chats en el dispositivo" data-setting="encrypt" data-on="Chats cifrados en el dispositivo" data-off="Cifrado desactivado"></button>
+        </div>
+
+        <div class="row" data-search="telemetria estadisticas rastreo seguimiento datos">
+          <span class="ic" style="background:#5c5c60"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg></span>
+          <span class="meta">
+            <span class="label">Telemetría</span>
+            <span class="sub">No se recopila ningún dato de uso</span>
+          </span>
+          <span class="off-pill">Desactivada</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Almacenamiento ===== -->
+    <section class="section" data-section style="--sc:#FFB020">
+      <h2><span class="s-dot" aria-hidden="true"></span>Almacenamiento</h2>
+      <div class="card">
+        <div class="storage" data-search="almacenamiento espacio uso gb modelos voz chats">
+          <div class="storage-head">
+            <b id="storageTotal">9,6 GB usados</b>
+            <span>por esta app</span>
+          </div>
+          <div class="usage-bar" aria-hidden="true">
+            <i id="barModels" style="background:#8B6CFF"></i>
+            <i id="barVoice" style="background:#FF5C8A"></i>
+            <i id="barChats" style="background:#3EA6FF"></i>
+            <i id="barCache" style="background:#5c5c60"></i>
+          </div>
+          <div class="legend">
+            <div><span class="sw" style="background:#8B6CFF"></span><b>Modelos descargados</b><span id="sizeModels">9,2 GB</span></div>
+            <div><span class="sw" style="background:#FF5C8A"></span><b>Voz Dora (Kokoro)</b><span id="sizeVoice">295 MB</span></div>
+            <div><span class="sw" style="background:#3EA6FF"></span><b>Chats e historial</b><span id="sizeChats">48 MB</span></div>
+            <div><span class="sw" style="background:#5c5c60"></span><b>Caché temporal</b><span id="sizeCache">112 MB</span></div>
+          </div>
+        </div>
+
+        <button class="row" id="rowManageModels" data-search="gestionar modelos descargados borrar modelo espacio">
+          <span class="ic" style="background:#8B6CFF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+          <span class="meta">
+            <span class="label">Gestionar modelos descargados</span>
+            <span class="sub">5 modelos · 9,2 GB en total</span>
+          </span>
+          <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+
+        <button class="row" id="rowClearCache" data-search="borrar cache limpiar temporal espacio">
+          <span class="ic" style="background:#FFB020"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
+          <span class="meta">
+            <span class="label">Borrar caché</span>
+            <span class="sub" id="cacheSub">Libera 112 MB de archivos temporales</span>
+          </span>
+          <span class="value" id="cacheValue">112 MB</span>
+        </button>
+
+        <button class="row" id="rowExport" data-search="exportar chats copia respaldo descargar historial">
+          <span class="ic" style="background:#00D1B2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg></span>
+          <span class="meta">
+            <span class="label">Exportar chats</span>
+            <span class="sub">Guarda una copia de tus conversaciones</span>
+          </span>
+          <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+
+        <button class="row danger" id="rowDeleteChats" data-search="borrar todos los chats eliminar historial peligro">
+          <span class="ic" style="background:#FF453A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg></span>
+          <span class="meta">
+            <span class="label">Borrar todos los chats</span>
+            <span class="sub">Se elimina el historial completo, sin vuelta atrás</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== Apariencia ===== -->
+    <section class="section" data-section style="--sc:#3EA6FF">
+      <h2><span class="s-dot" aria-hidden="true"></span>Apariencia</h2>
+      <div class="card">
+        <div class="row seg-row" data-search="tema amoled negro oscuro apariencia pantalla">
+          <span class="ic" style="background:#3EA6FF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
+          <span class="meta">
+            <span class="label">Tema</span>
+            <span class="sub">AMOLED apaga los píxeles y ahorra batería</span>
+          </span>
+          <div class="segmented" id="segTheme" role="group" aria-label="Tema de la app">
+            <button data-val="amoled" aria-pressed="true">AMOLED negro</button>
+            <button data-val="oscuro" aria-pressed="false">Oscuro</button>
+          </div>
+        </div>
+
+        <div class="row seg-row" data-search="color de acento violeta rosa turquesa ambar azul personalizar">
+          <span class="ic" style="background:#FF5C8A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.74 1.65-1.66 0-.44-.18-.84-.44-1.13-.25-.29-.43-.68-.43-1.13A1.66 1.66 0 0 1 14.43 16h2.92A4.65 4.65 0 0 0 22 11.35C22 6.19 17.52 2 12 2z"/></svg></span>
+          <span class="meta">
+            <span class="label">Color de acento</span>
+            <span class="sub" id="accentName">Violeta · tiñe botones, halo e interruptores</span>
+          </span>
+          <div class="swatches" id="swatches" role="group" aria-label="Color de acento"></div>
+        </div>
+
+        <div class="row slider-row" data-search="tamano de texto letra fuente grande pequeno">
+          <span class="ic" style="background:#9BE15D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></span>
+          <span class="meta">
+            <span class="label">Tamaño de texto</span>
+            <span class="sub">Así se verá el texto de la app</span>
+          </span>
+          <div class="slider-box">
+            <div class="slider-head">
+              <span class="ends" style="font-size:10px">A</span>
+              <span class="slider-val" id="textSizeVal">100%</span>
+              <span class="ends" style="font-size:15px">A</span>
+            </div>
+            <input type="range" id="textSizeSlider" min="0.85" max="1.2" step="0.05" value="1" aria-label="Tamaño de texto">
+          </div>
+        </div>
+
+        <div class="row" data-search="animaciones movimiento efectos transiciones">
+          <span class="ic" style="background:#FFB020"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/></svg></span>
+          <span class="meta">
+            <span class="label">Animaciones</span>
+            <span class="sub">Halo girando, transiciones y efectos</span>
+          </span>
+          <button class="switch" role="switch" aria-checked="true" aria-label="Animaciones" data-setting="animations" data-on="Animaciones activadas" data-off="Animaciones desactivadas"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Acerca de ===== -->
+    <section class="section" data-section style="--sc:#8e8e93">
+      <h2><span class="s-dot" aria-hidden="true"></span>Acerca de</h2>
+      <div class="card">
+        <div class="row" data-search="version app acerca de informacion">
+          <span class="ic" style="background:#5c5c60"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+          <span class="meta">
+            <span class="label">Versión de la app</span>
+            <span class="sub">IA local para Android</span>
+          </span>
+          <span class="value mono">1.0.0</span>
+        </div>
+
+        <button class="row" id="rowLicenses" data-search="licencias kokoro apache codigo abierto legal">
+          <span class="ic" style="background:#00D1B2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></span>
+          <span class="meta">
+            <span class="label">Licencias</span>
+            <span class="sub">Kokoro-82M y modelos, Apache-2.0</span>
+          </span>
+          <span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+
+        <button class="row danger" id="rowReset" data-search="restablecer ajustes fabrica valores predeterminados reiniciar">
+          <span class="ic" style="background:#FF453A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></span>
+          <span class="meta">
+            <span class="label">Restablecer ajustes</span>
+            <span class="sub">Vuelve a los valores de fábrica. Tus chats no se tocan</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <div class="no-results" id="noResults" hidden>
+      <div class="nr-ic">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      </div>
+      <strong>Sin resultados</strong>
+      <p id="noResultsText">Ningún ajuste coincide con tu búsqueda.</p>
+    </div>
+
+    <p class="foot-note">Tu IA, tu voz y tus chats viven en este teléfono.<br>Sin cuentas y sin nube.</p>
+  </main>
+
+  <!-- ===== Barra inferior ===== -->
+  <nav class="tabbar" aria-label="Secciones de la app">
+    <button class="tab" data-tab="Chat">
+      <span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+      Chat
+    </button>
+    <button class="tab" data-tab="Modelos">
+      <span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg></span>
+      Modelos
+    </button>
+    <button class="tab" data-tab="Voz">
+      <span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg></span>
+      Voz
+    </button>
+    <button class="tab active" data-tab="Ajustes" aria-current="page">
+      <span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+      Ajustes
+    </button>
+  </nav>
+
+  <!-- ===== Hojas inferiores ===== -->
+  <div class="overlay" id="overlay"></div>
+
+  <section class="sheet" id="sheetModels" role="dialog" aria-modal="true" aria-labelledby="modelsTitle" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="modelsTitle">Modelo predeterminado</h2>
+    <p class="sheet-sub">Guardados en tu teléfono. Cambiar de modelo no necesita internet.</p>
+    <div class="model-list" id="modelList"></div>
+  </section>
+
+  <section class="sheet center" id="sheetConfirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <div class="confirm-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+    </div>
+    <h2 id="confirmTitle">¿Borrar todos los chats?</h2>
+    <p class="sheet-sub" id="confirmText">Se eliminará el historial completo de este teléfono. Esta acción no se puede deshacer.</p>
+    <div class="confirm-actions">
+      <button class="btn-danger" id="btnConfirm">Sí, borrar todo</button>
+      <button class="btn-cancel" id="btnCancelConfirm">Cancelar</button>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheetLicenses" role="dialog" aria-modal="true" aria-labelledby="licensesTitle" hidden>
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="licensesTitle">Licencias</h2>
+    <p class="sheet-sub">Componentes de código abierto que usa la app.</p>
+    <div class="license-list">
+      <div class="license-item"><b>Kokoro-82M · voz Dora (ef_dora)</b><span>Licencia Apache-2.0. Modelo de voz local, libre para uso personal y comercial.</span></div>
+      <div class="license-item"><b>Qwen 2.5 · Llama 3.2 · Mistral · Phi-3 · Gemma 2</b><span>Cada modelo conserva la licencia de su autor. Revisa las condiciones antes de un uso comercial.</span></div>
+      <div class="license-item"><b>Motor de inferencia local</b><span>Licencia MIT. Ejecuta los modelos .gguf directo en el procesador del teléfono.</span></div>
+    </div>
+    <div class="confirm-actions">
+      <button class="btn-cancel" id="btnCloseLicenses">Cerrar</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var phone = $("phone"), overlay = $("overlay"), toast = $("toast");
+
+  function esc(s){
+    return s.replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function fmt(n, dec){ return n.toFixed(dec).replace(".", ","); }
+
+  var toastTimer;
+  function showToast(text){
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toast.classList.remove("show"); }, 2400);
+  }
+  function vibrate(){ if (navigator.vibrate) navigator.vibrate(10); }
+
+  /* ---------- Hojas inferiores ---------- */
+  function openSheet(el){
+    closeSheets(true);
+    el.hidden = false;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      el.classList.add("open"); overlay.classList.add("open");
+    });});
+  }
+  function closeSheets(instant){
+    ["sheetModels","sheetConfirm","sheetLicenses"].forEach(function(id){
+      var el = $(id);
+      el.classList.remove("open");
+      if (instant) el.hidden = true;
+      else setTimeout(function(){ if (!el.classList.contains("open")) el.hidden = true; }, 340);
+    });
+    overlay.classList.remove("open");
+  }
+  overlay.addEventListener("click", function(){ closeSheets(false); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape") closeSheets(false);
+  });
+
+  /* ---------- Buscador de ajustes ---------- */
+  var searchInput = $("searchSettings"), btnClear = $("btnClearSearch");
+  function normalize(s){
+    return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function filterSettings(){
+    var q = normalize(searchInput.value.trim());
+    btnClear.hidden = q.length === 0;
+    var anyVisible = false;
+    document.querySelectorAll("[data-section]").forEach(function(section){
+      var sectionVisible = false;
+      section.querySelectorAll("[data-search]").forEach(function(row){
+        var match = !q || normalize(row.getAttribute("data-search") + " " + row.textContent).indexOf(q) !== -1;
+        row.hidden = !match;
+        if (match) sectionVisible = true;
+      });
+      section.hidden = !sectionVisible;
+      if (sectionVisible) anyVisible = true;
+    });
+    $("statusCard").hidden = q.length > 0;
+    $("noResults").hidden = anyVisible;
+    if (!anyVisible){
+      $("noResultsText").textContent = "Ningún ajuste coincide con «" + searchInput.value.trim() + "».";
+    }
+  }
+  searchInput.addEventListener("input", filterSettings);
+  btnClear.addEventListener("click", function(){
+    searchInput.value = "";
+    filterSettings();
+    searchInput.focus();
+  });
+
+  /* ---------- Interruptores ---------- */
+  document.querySelectorAll(".switch").forEach(function(sw){
+    sw.addEventListener("click", function(){
+      var on = sw.getAttribute("aria-checked") !== "true";
+      sw.setAttribute("aria-checked", String(on));
+      vibrate();
+      if (sw.getAttribute("data-setting") === "animations"){
+        phone.classList.toggle("sin-anim", !on);
+      }
+      showToast(on ? sw.getAttribute("data-on") : sw.getAttribute("data-off"));
+    });
+  });
+
+  /* ---------- Sliders ---------- */
+  function paintSlider(input){
+    var min = parseFloat(input.min), max = parseFloat(input.max), val = parseFloat(input.value);
+    var pct = ((val - min) / (max - min)) * 100;
+    input.style.setProperty("--fill", pct + "%");
+  }
+  var tempSlider = $("tempSlider");
+  function updateTemp(){
+    paintSlider(tempSlider);
+    var v = fmt(parseFloat(tempSlider.value), 2).replace(/0$/, "");
+    $("tempVal").textContent = v;
+    $("scTemp").textContent = v;
+  }
+  tempSlider.addEventListener("input", updateTemp);
+  tempSlider.addEventListener("change", function(){
+    showToast("Temperatura: " + $("tempVal").textContent);
+  });
+
+  var voiceSpeedSlider = $("voiceSpeedSlider");
+  function updateVoiceSpeed(){
+    paintSlider(voiceSpeedSlider);
+    $("voiceSpeedVal").textContent = fmt(parseFloat(voiceSpeedSlider.value), 1) + "×";
+  }
+  voiceSpeedSlider.addEventListener("input", updateVoiceSpeed);
+  voiceSpeedSlider.addEventListener("change", function(){
+    showToast("Dora leerá a " + $("voiceSpeedVal").textContent);
+  });
+
+  var textSizeSlider = $("textSizeSlider");
+  function updateTextSize(){
+    paintSlider(textSizeSlider);
+    var v = parseFloat(textSizeSlider.value);
+    phone.style.setProperty("--ts", v);
+    $("textSizeVal").textContent = Math.round(v * 100) + "%";
+  }
+  textSizeSlider.addEventListener("input", updateTextSize);
+
+  /* ---------- Segmentados ---------- */
+  function wireSegmented(id, onPick){
+    var box = $(id);
+    box.querySelectorAll("button").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        box.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", "false"); });
+        btn.setAttribute("aria-pressed", "true");
+        vibrate();
+        onPick(btn.getAttribute("data-val"));
+      });
+    });
+  }
+  var contextVal = "8K";
+  wireSegmented("segContext", function(v){
+    contextVal = v;
+    updateStatusSpecs();
+    showToast("Contexto máximo: " + v + " tokens");
+  });
+  wireSegmented("segThreads", function(v){
+    showToast(v === "Auto" ? "Hilos de CPU: automático" : "Hilos de CPU: " + v);
+  });
+  wireSegmented("segTheme", function(v){
+    phone.classList.toggle("tema-oscuro", v === "oscuro");
+    showToast(v === "amoled" ? "Tema AMOLED negro" : "Tema oscuro");
+  });
+  function setSegmented(id, val){
+    $(id).querySelectorAll("button").forEach(function(b){
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-val") === val));
+    });
+  }
+
+  /* ---------- Modelos ---------- */
+  var MODELS = [
+    {id:"qwen",    name:"Qwen 2.5 · 7B",    full:"Qwen 2.5 7B Instruct",  specs:"7B parámetros · Q4_K_M · 4,7 GB", detail:"RAM 5,2 GB · ~18 tok/s", quant:"Q4_K_M", size:"4,7 GB", ram:"5,2 GB", speed:"~18 tok/s", color:"#8B6CFF"},
+    {id:"llama",   name:"Llama 3.2 · 3B",   full:"Llama 3.2 3B Instruct", specs:"3B parámetros · Q4_K_M · 2,0 GB", detail:"RAM 2,6 GB · ~32 tok/s", quant:"Q4_K_M", size:"2,0 GB", ram:"2,6 GB", speed:"~32 tok/s", color:"#3EA6FF"},
+    {id:"mistral", name:"Mistral · 7B",     full:"Mistral 7B Instruct",   specs:"7B parámetros · Q4_K_M · 4,4 GB", detail:"RAM 5,0 GB · ~17 tok/s", quant:"Q4_K_M", size:"4,4 GB", ram:"5,0 GB", speed:"~17 tok/s", color:"#FF6B4A"},
+    {id:"phi",     name:"Phi-3 Mini · 3,8B",full:"Phi-3 Mini 3,8B",       specs:"3,8B parámetros · Q4_K_M · 2,3 GB", detail:"RAM 2,9 GB · ~26 tok/s", quant:"Q4_K_M", size:"2,3 GB", ram:"2,9 GB", speed:"~26 tok/s", color:"#9BE15D"},
+    {id:"gemma",   name:"Gemma 2 · 2B",     full:"Gemma 2 2B Instruct",   specs:"2B parámetros · Q4_K_M · 1,6 GB", detail:"RAM 2,1 GB · ~40 tok/s", quant:"Q4_K_M", size:"1,6 GB", ram:"2,1 GB", speed:"~40 tok/s", color:"#FF5C8A"}
+  ];
+  var currentModel = MODELS[0];
+
+  function updateStatusSpecs(){
+    $("scSpecs").textContent = currentModel.quant + " · " + currentModel.size + " · contexto " + contextVal;
+  }
+  function renderModels(){
+    var list = $("modelList");
+    list.innerHTML = "";
+    MODELS.forEach(function(m){
+      var inUse = m.id === currentModel.id;
+      var b = document.createElement("button");
+      b.className = "model-item" + (inUse ? " in-use" : "");
+      b.style.setProperty("--mc", m.color);
+      b.setAttribute("aria-label", (inUse ? "Modelo en uso: " : "Usar como predeterminado: ") + m.full);
+      b.innerHTML =
+        '<span class="m-dot" aria-hidden="true"></span>' +
+        '<span class="m-meta">' +
+          '<span class="m-name">' + esc(m.full) + (inUse ? '<span class="m-badge">Predeterminado</span>' : '') + '</span>' +
+          '<span class="m-specs">' + esc(m.specs) + '<br>' + esc(m.detail) + '</span>' +
+        '</span>' +
+        '<span class="m-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>';
+      b.addEventListener("click", function(){ selectModel(m); });
+      list.appendChild(b);
+    });
+  }
+  function selectModel(m){
+    currentModel = m;
+    $("modelValue").textContent = m.name;
+    $("scName").textContent = m.name;
+    $("scSpeed").textContent = m.speed;
+    $("scRam").textContent = m.ram;
+    updateStatusSpecs();
+    renderModels();
+    closeSheets(false);
+    vibrate();
+    showToast("Modelo predeterminado: " + m.name);
+  }
+  $("rowModel").addEventListener("click", function(){
+    renderModels();
+    openSheet($("sheetModels"));
+  });
+  $("rowManageModels").addEventListener("click", function(){
+    renderModels();
+    openSheet($("sheetModels"));
+  });
+
+  /* ---------- Filas informativas ---------- */
+  $("rowVoice").addEventListener("click", function(){
+    showToast("Dora (ef_dora) es tu voz elegida");
+  });
+  $("rowLanguage").addEventListener("click", function(){
+    showToast("Idioma: Español");
+  });
+  $("rowLicenses").addEventListener("click", function(){
+    openSheet($("sheetLicenses"));
+  });
+  $("btnCloseLicenses").addEventListener("click", function(){ closeSheets(false); });
+
+  /* ---------- Prueba de voz ---------- */
+  var eq = $("eq"), vtBtn = $("btnVoiceTest");
+  var EQ_BARS = 26;
+  for (var i = 0; i < EQ_BARS; i++){
+    var bar = document.createElement("i");
+    var h = 10 + Math.round(Math.abs(Math.sin(i * 1.35)) * 26);
+    bar.style.setProperty("--h", h + "px");
+    bar.style.animationDelay = (-i * 0.07) + "s";
+    bar.style.animationDuration = (0.55 + (i % 5) * 0.11) + "s";
+    eq.appendChild(bar);
+  }
+  var voiceTimer = null, voiceStart = 0;
+  var VOICE_SECONDS = 5;
+  function setVoiceUI(playing){
+    eq.classList.toggle("playing", playing);
+    vtBtn.classList.toggle("playing", playing);
+    $("vtIconPlay").style.display = playing ? "none" : "";
+    $("vtIconStop").style.display = playing ? "" : "none";
+    $("vtLabel").textContent = playing ? "Detener" : "Probar voz";
+    vtBtn.setAttribute("aria-label", playing ? "Detener la prueba de voz" : "Probar la voz de Dora");
+    if (!playing) $("vtTime").textContent = "0:00";
+  }
+  function stopVoiceTest(finished){
+    clearInterval(voiceTimer);
+    voiceTimer = null;
+    setVoiceUI(false);
+    if (finished) showToast("Así suena Dora, sin internet");
+  }
+  vtBtn.addEventListener("click", function(){
+    if (voiceTimer){ stopVoiceTest(false); return; }
+    vibrate();
+    setVoiceUI(true);
+    voiceStart = Date.now();
+    var speed = parseFloat(voiceSpeedSlider.value);
+    var totalMs = (VOICE_SECONDS / speed) * 1000;
+    voiceTimer = setInterval(function(){
+      var elapsed = Date.now() - voiceStart;
+      var secs = Math.floor(elapsed / 1000);
+      $("vtTime").textContent = "0:0" + Math.min(secs, 9);
+      if (elapsed >= totalMs) stopVoiceTest(true);
+    }, 120);
+  });
+
+  /* ---------- Almacenamiento ---------- */
+  var storage = { models: 9200, voice: 295, chats: 48, cache: 112 }; /* MB */
+  function fmtSize(mb){
+    if (mb >= 1000) return fmt(mb / 1000, 1) + " GB";
+    return Math.round(mb) + " MB";
+  }
+  function renderStorage(){
+    var total = storage.models + storage.voice + storage.chats + storage.cache;
+    $("storageTotal").textContent = fmtSize(total) + " usados";
+    $("barModels").style.width = (storage.models / total * 100) + "%";
+    $("barVoice").style.width = (storage.voice / total * 100) + "%";
+    $("barChats").style.width = Math.max(storage.chats / total * 100, storage.chats ? 0.8 : 0) + "%";
+    $("barCache").style.width = Math.max(storage.cache / total * 100, storage.cache ? 0.8 : 0) + "%";
+    $("sizeModels").textContent = fmtSize(storage.models);
+    $("sizeVoice").textContent = fmtSize(storage.voice);
+    $("sizeChats").textContent = fmtSize(storage.chats);
+    $("sizeCache").textContent = fmtSize(storage.cache);
+    $("cacheValue").textContent = fmtSize(storage.cache);
+    $("cacheSub").textContent = storage.cache > 0
+      ? "Libera " + fmtSize(storage.cache) + " de archivos temporales"
+      : "No hay archivos temporales que borrar";
+  }
+  $("rowClearCache").addEventListener("click", function(){
+    if (storage.cache === 0){ showToast("La caché ya está limpia"); return; }
+    var freed = fmtSize(storage.cache);
+    storage.cache = 0;
+    renderStorage();
+    vibrate();
+    showToast("Caché borrada · " + freed + " liberados");
+  });
+  $("rowExport").addEventListener("click", function(){
+    var text = "Copia de chats — IA local\nExportado desde Ajustes\n\n" +
+      "Modelo predeterminado: " + currentModel.full + "\n" +
+      "Voz: Dora (ef_dora) · Kokoro-82M\n\n" +
+      "(En la app real, aquí van tus conversaciones guardadas en el teléfono.)\n";
+    var blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "chats-ia-local.txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    showToast("Chats exportados");
+  });
+
+  /* ---------- Confirmaciones ---------- */
+  var confirmAction = null;
+  function askConfirm(title, text, buttonLabel, action){
+    $("confirmTitle").textContent = title;
+    $("confirmText").textContent = text;
+    $("btnConfirm").textContent = buttonLabel;
+    confirmAction = action;
+    openSheet($("sheetConfirm"));
+  }
+  $("btnCancelConfirm").addEventListener("click", function(){ closeSheets(false); });
+  $("btnConfirm").addEventListener("click", function(){
+    closeSheets(false);
+    if (confirmAction) confirmAction();
+    confirmAction = null;
+  });
+  $("rowDeleteChats").addEventListener("click", function(){
+    if (storage.chats === 0){ showToast("No hay chats que borrar"); return; }
+    askConfirm(
+      "¿Borrar todos los chats?",
+      "Se eliminará el historial completo de este teléfono (" + fmtSize(storage.chats) + "). Esta acción no se puede deshacer.",
+      "Sí, borrar todo",
+      function(){
+        storage.chats = 0;
+        renderStorage();
+        vibrate();
+        showToast("Todos los chats fueron borrados");
+      }
+    );
+  });
+  $("rowReset").addEventListener("click", function(){
+    askConfirm(
+      "¿Restablecer los ajustes?",
+      "Modelo, temperatura, voz, tema y acento volverán a los valores de fábrica. Tus chats y modelos descargados no se tocan.",
+      "Sí, restablecer",
+      resetSettings
+    );
+  });
+  function resetSettings(){
+    stopVoiceTest(false);
+    currentModel = MODELS[0];
+    $("modelValue").textContent = currentModel.name;
+    $("scName").textContent = currentModel.name;
+    $("scSpeed").textContent = currentModel.speed;
+    $("scRam").textContent = currentModel.ram;
+    contextVal = "8K";
+    updateStatusSpecs();
+    tempSlider.value = "0.7"; updateTemp();
+    voiceSpeedSlider.value = "1"; updateVoiceSpeed();
+    textSizeSlider.value = "1"; updateTextSize();
+    setSegmented("segContext", "8K");
+    setSegmented("segThreads", "Auto");
+    setSegmented("segTheme", "amoled");
+    phone.classList.remove("tema-oscuro", "sin-anim");
+    document.querySelectorAll(".switch").forEach(function(sw){
+      sw.setAttribute("aria-checked", "true");
+    });
+    setAccent(ACCENTS[0]);
+    vibrate();
+    showToast("Ajustes restablecidos");
+  }
+
+  /* ---------- Color de acento ---------- */
+  var ACCENTS = [
+    {name:"Violeta",  color:"#8B6CFF"},
+    {name:"Rosa",     color:"#FF5C8A"},
+    {name:"Turquesa", color:"#00D1B2"},
+    {name:"Ámbar",    color:"#FFB020"},
+    {name:"Azul",     color:"#3EA6FF"}
+  ];
+  var swatchesBox = $("swatches");
+  ACCENTS.forEach(function(acc){
+    var b = document.createElement("button");
+    b.className = "swatch";
+    b.style.background = acc.color;
+    b.setAttribute("aria-pressed", "false");
+    b.setAttribute("aria-label", "Acento " + acc.name);
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    b.addEventListener("click", function(){
+      setAccent(acc);
+      vibrate();
+      showToast("Acento: " + acc.name);
+    });
+    swatchesBox.appendChild(b);
+  });
+  function setAccent(acc){
+    phone.style.setProperty("--c", acc.color);
+    $("accentName").textContent = acc.name + " · tiñe botones, halo e interruptores";
+    swatchesBox.querySelectorAll(".swatch").forEach(function(b, idx){
+      b.setAttribute("aria-pressed", String(ACCENTS[idx].color === acc.color));
+    });
+    [tempSlider, voiceSpeedSlider, textSizeSlider].forEach(paintSlider);
+  }
+
+  /* ---------- Barra inferior ---------- */
+  document.querySelectorAll(".tab").forEach(function(tab){
+    tab.addEventListener("click", function(){
+      var name = tab.getAttribute("data-tab");
+      if (name === "Ajustes"){
+        $("scroll").scrollTo({top: 0, behavior: "smooth"});
+        return;
+      }
+      showToast("Sección " + name + " de la app");
+    });
+  });
+
+  /* ---------- Inicio ---------- */
+  updateTemp();
+  updateVoiceSpeed();
+  updateTextSize();
+  renderStorage();
+  setAccent(ACCENTS[0]);
+  updateStatusSpecs();
+})();
+</script>
+</body>
+</html>
