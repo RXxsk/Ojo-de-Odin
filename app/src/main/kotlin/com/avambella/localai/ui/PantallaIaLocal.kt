@@ -586,7 +586,7 @@ private fun Bienvenida(acento: Color, onSugerencia: (String) -> Unit) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(56.dp))
+        Spacer(Modifier.height(28.dp))
         Orbe(acento = acento)
         Spacer(Modifier.height(22.dp))
         Text(
@@ -597,7 +597,7 @@ private fun Bienvenida(acento: Color, onSugerencia: (String) -> Unit) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "Todo corre en tu teléfono. Nada sale de aquí.",
+            "Interfaz local preparada para funcionar en tu teléfono.",
             fontSize = 13.sp,
             color = Gris
         )
