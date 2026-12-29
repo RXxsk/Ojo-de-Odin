@@ -162,7 +162,7 @@ fun OdinRoot() {
                     }
                 }
             },
-            onEnviarMensaje = { texto, adjuntos, _, onToken, onComplete ->
+            onEnviarMensaje = { texto, adjuntos, _, historial, onToken, onComplete ->
                 if (adjuntos.isNotEmpty()) {
                     Toast.makeText(
                         context,
@@ -173,8 +173,9 @@ fun OdinRoot() {
                 } else {
                     scope.launch(Dispatchers.IO) {
                         DeviceMonitor.beginGeneration()
+                        val prompt = buildConversationPrompt(historial)
                         val success = try { NativeLlama.generate(
-                            prompt = texto,
+                            prompt = prompt,
                             maxTokens = 192
                         ) { fragment ->
                             DeviceMonitor.recordGeneratedToken()
@@ -196,4 +197,26 @@ private fun formatModelSize(bytes: Long): String {
     val gib = bytes / (1024.0 * 1024.0 * 1024.0)
     return if (gib >= 1.0) String.format(java.util.Locale.US, "%.2f GB", gib)
     else String.format(java.util.Locale.US, "%.0f MB", bytes / (1024.0 * 1024.0))
+}
+
+
+/**
+ * Builds a bounded, role-labelled transcript for the current local model.
+ * llama.cpp applies the GGUF chat template around this single user payload.
+ * Keeping the newest turns prevents old conversation text from consuming the
+ * small context window configured for entry-level Android devices.
+ */
+private fun buildConversationPrompt(history: List<Pair<String, String>>): String {
+    val maxCharacters = 2_800
+    val transcript = history.takeLast(16).joinToString("\n\n") { (role, content) ->
+        val safeRole = if (role == "Odín") "Odín" else "Usuario"
+        "$safeRole: ${content.trim()}"
+    }
+    val boundedTranscript = if (transcript.length <= maxCharacters) {
+        transcript
+    } else {
+        "[Parte anterior del historial omitida para respetar el contexto.]\n" +
+            transcript.takeLast(maxCharacters)
+    }
+    return "Continúa esta conversación en español. Usa el historial como contexto y responde al último mensaje del Usuario.\n\n$boundedTranscript\n\nOdín:"
 }
