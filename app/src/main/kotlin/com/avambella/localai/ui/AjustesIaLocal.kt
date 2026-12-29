@@ -106,8 +106,8 @@ fun AjustesIaLocal(
                     SettingsOrb(accent, 44)
                 }
                 Spacer(Modifier.height(14.dp))
-                Surface(color = surface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, border), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = surface, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, border), modifier = Modifier.fillMaxWidth().height(44.dp)) {
+                    Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Search, null, tint = SGray, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(9.dp))
                         BasicTextField(
