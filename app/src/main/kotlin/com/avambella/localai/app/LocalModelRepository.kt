@@ -36,7 +36,8 @@ class LocalModelRepository(context: Context) {
         }
 
         modelsDirectory.mkdirs()
-        val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(100)
+        val safeBase = displayName.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "modelo" }
+        val safeName = "$safeBase.gguf"
         val id = UUID.randomUUID().toString()
         val destination = File(modelsDirectory, "${id}_${safeName}")
         val temporary = File(modelsDirectory, "${id}.part")
@@ -81,6 +82,14 @@ class LocalModelRepository(context: Context) {
             destination.delete()
             throw error
         }
+    }
+
+    suspend fun deleteModel(path: String) = withContext(Dispatchers.IO) {
+        val candidate = File(path).canonicalFile
+        require(candidate.parentFile == modelsDirectory.canonicalFile) {
+            "La ruta del modelo no pertenece al almacenamiento privado de la aplicación"
+        }
+        candidate.delete()
     }
 
     suspend fun findStoredModels(): List<StoredModel> = withContext(Dispatchers.IO) {
