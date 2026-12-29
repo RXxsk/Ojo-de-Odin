@@ -3,6 +3,7 @@ package com.avambella.localai.agent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
@@ -201,7 +202,7 @@ class OpenAiCompatibleClient(
     }
 
     private companion object {
-        val ALLOWED_ROLES = setOf("system", "user", "assistant")
+        val ALLOWED_ROLES = setOf("system", "user", "assistant", "tool")
     }
 }
 
