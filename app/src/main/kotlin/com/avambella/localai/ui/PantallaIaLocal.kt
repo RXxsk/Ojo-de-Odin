@@ -601,7 +601,7 @@ private fun Bienvenida(acento: Color, onSugerencia: (String) -> Unit) {
     data class Sugerencia(val titulo: String, val detalle: String, val icono: ImageVector, val color: Color)
     val sugerencias = listOf(
         Sugerencia("Resume este ZIP", "Qué contiene y qué hace cada archivo", Icons.Filled.Archive, Color(0xFFFFB020)),
-        Sugerencia("Explica este código", "Paso a paso, en lenguaje simple", Icons.Filled.Code, Color(0xFF00D1B2)),
+        Sugerencia("Explica este código", "Paso a paso, en lenguaje simple", Icons.Filled.Description, Color(0xFF00D1B2)),
         Sugerencia("Escribe un correo", "Formal, breve y listo para enviar", Icons.Filled.Edit, Color(0xFFFF5C8A)),
         Sugerencia("Analiza una foto", "Describe lo que se ve en la imagen", Icons.Filled.Image, Color(0xFF3EA6FF))
     )
