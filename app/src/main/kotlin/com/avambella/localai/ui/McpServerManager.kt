@@ -153,7 +153,7 @@ fun McpServerManager(manager: McpClientManager) {
                                         } else {
                                             val connection = manager.connect(server.id)
                                             tools[server.id] = connection.toolIds
-                                            status = "Conectado a \${connection.serverName}: \${connection.toolIds.size} herramientas descubiertas."
+                                            status = "Conectado a ${connection.serverName}: ${connection.toolIds.size} herramientas descubiertas."
                                         }
                                         refresh()
                                     } catch (error: Exception) {
@@ -187,7 +187,7 @@ fun McpServerManager(manager: McpClientManager) {
                         Column(Modifier.fillMaxWidth().padding(top = 9.dp)) {
                             Text(toolId.substringAfter('/'), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                             val effect = manager.getToolPermission(toolId)
-                            Text("Permiso: \${effect.name}", color = McpMuted, fontSize = 10.5.sp)
+                            Text("Permiso: ${effect.name}", color = McpMuted, fontSize = 10.5.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                                 listOf(PermissionEffect.ALLOW, PermissionEffect.ASK, PermissionEffect.DENY).forEach { choice ->
                                     OutlinedButton(
@@ -195,7 +195,7 @@ fun McpServerManager(manager: McpClientManager) {
                                         onClick = {
                                             try {
                                                 manager.setToolPermission(toolId, choice)
-                                                status = "Permiso actualizado: \${choice.name}"
+                                                status = "Permiso actualizado: ${choice.name}"
                                             } catch (error: Exception) {
                                                 status = error.message
                                             }
