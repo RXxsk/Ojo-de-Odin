@@ -138,12 +138,13 @@ fun OdinRoot() {
             mensajesIniciales = initialMessages,
             conversaciones = conversations,
             conversacionActivaId = activeConversationId,
-            onCreateConversation = {
+            onCreateConversation = { onCreated ->
                 scope.launch {
                     val id = withContext(Dispatchers.IO) { conversationStore.createConversation() }
                     activeConversationId = id
                     initialMessages = emptyList()
                     conversations = withContext(Dispatchers.IO) { conversationStore.listConversations() }
+                    onCreated(id)
                 }
             },
             onSelectConversation = { id ->
@@ -163,11 +164,12 @@ fun OdinRoot() {
                 }
             },
             onMessagesChanged = { changed ->
+                val targetConversationId = activeConversationId
                 saveConversationJob?.cancel()
                 saveConversationJob = scope.launch {
                     delay(450)
                     withContext(Dispatchers.IO) {
-                        activeConversationId?.let { conversationId ->
+                        targetConversationId?.let { conversationId ->
                             conversationStore.replaceMessages(conversationId, changed.map { message ->
                                 com.avambella.localai.app.ConversationStore.Message(
                                     id = message.id,
