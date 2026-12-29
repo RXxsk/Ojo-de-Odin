@@ -236,12 +236,39 @@ Java_com_avambella_localai_bridge_NativeLlama_nativeLoadModel(
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_avambella_localai_bridge_NativeLlama_nativeGenerate(
-        JNIEnv *env, jobject /* thiz */, jstring prompt, jint max_tokens,
-        jobject callback) {
-    if (prompt == nullptr || callback == nullptr) return JNI_FALSE;
-    const std::string prompt_text = jstring_to_utf8(env, prompt);
-    if (prompt_text.empty()) return JNI_FALSE;
+Java_com_avambella_localai_bridge_NativeLlama_nativeGenerateConversation(
+        JNIEnv *env, jobject /* thiz */, jobjectArray roles, jobjectArray contents,
+        jint max_tokens, jobject callback) {
+    if (roles == nullptr || contents == nullptr || callback == nullptr) return JNI_FALSE;
+    const jsize message_count = env->GetArrayLength(roles);
+    if (message_count <= 0 || message_count > 32 ||
+        env->GetArrayLength(contents) != message_count) return JNI_FALSE;
+
+    std::vector<std::string> role_texts;
+    std::vector<std::string> content_texts;
+    std::vector<llama_chat_message> chat_messages;
+    role_texts.reserve(static_cast<size_t>(message_count));
+    content_texts.reserve(static_cast<size_t>(message_count));
+    chat_messages.reserve(static_cast<size_t>(message_count));
+    for (jsize i = 0; i < message_count; ++i) {
+        auto role = static_cast<jstring>(env->GetObjectArrayElement(roles, i));
+        auto content = static_cast<jstring>(env->GetObjectArrayElement(contents, i));
+        if (role == nullptr || content == nullptr) {
+            if (role != nullptr) env->DeleteLocalRef(role);
+            if (content != nullptr) env->DeleteLocalRef(content);
+            return JNI_FALSE;
+        }
+        role_texts.push_back(jstring_to_utf8(env, role));
+        content_texts.push_back(jstring_to_utf8(env, content));
+        env->DeleteLocalRef(role);
+        env->DeleteLocalRef(content);
+        const std::string &r = role_texts.back();
+        const std::string &c = content_texts.back();
+        if ((r != "system" && r != "user" && r != "assistant") || c.empty()) return JNI_FALSE;
+    }
+    for (size_t i = 0; i < role_texts.size(); ++i) {
+        chat_messages.push_back({role_texts[i].c_str(), content_texts[i].c_str()});
+    }
 
     jclass callback_class = env->GetObjectClass(callback);
     if (callback_class == nullptr) return JNI_FALSE;
@@ -257,23 +284,32 @@ Java_com_avambella_localai_bridge_NativeLlama_nativeGenerate(
     const llama_vocab *vocab = llama_model_get_vocab(g_model);
     if (vocab == nullptr) return JNI_FALSE;
 
-    // Prefer the GGUF model's own chat template so role markers and assistant
-    // prefixes match the model family instead of hard-coding a prompt format.
-    std::string formatted_prompt = prompt_text;
+    // Apply the model's native template to the complete role/content history.
+    // This preserves system, user and assistant turns as distinct messages.
+    std::string formatted_prompt;
     const char *chat_template = llama_model_chat_template(g_model, nullptr);
     if (chat_template != nullptr) {
-        const llama_chat_message message = {"user", prompt_text.c_str()};
         const int32_t required = llama_chat_apply_template(
-                chat_template, &message, 1, true, nullptr, 0);
+                chat_template, chat_messages.data(),
+                static_cast<int32_t>(chat_messages.size()), true, nullptr, 0);
         if (required > 0) {
             std::vector<char> formatted(static_cast<size_t>(required) + 1);
             const int32_t written = llama_chat_apply_template(
-                    chat_template, &message, 1, true, formatted.data(),
-                    static_cast<int32_t>(formatted.size()));
+                    chat_template, chat_messages.data(),
+                    static_cast<int32_t>(chat_messages.size()), true,
+                    formatted.data(), static_cast<int32_t>(formatted.size()));
             if (written > 0 && written <= static_cast<int32_t>(formatted.size())) {
                 formatted_prompt.assign(formatted.data(), static_cast<size_t>(written));
             }
         }
+    }
+    if (formatted_prompt.empty()) {
+        for (const auto &message : chat_messages) {
+            formatted_prompt += "<" + std::string(message.role) + ">\n";
+            formatted_prompt += message.content;
+            formatted_prompt += "\n";
+        }
+        formatted_prompt += "<assistant>\n";
     }
 
     const int32_t needed = llama_tokenize(vocab, formatted_prompt.c_str(),
