@@ -101,6 +101,7 @@ fun Ajustes(
     val voiceVisible = matches("voz dora kokoro ef_dora elegida femenina paquete descargado 295 mb variante gpu modelo velocidad lectura rapido lento leer respuestas automaticamente idioma espanol lenguaje probar escuchar prueba audio")
     val providerVisible = matches("proveedores api openai anthropic gemini remoto endpoint clave modelos conectar")
     val skillsVisible = matches("skills habilidades skill.md extensiones instrucciones markdown importar agente")
+    val permissionsVisible = matches("permisos herramientas seguridad agente autorizacion permitir denegar preguntar acceso")
     val privacyVisible = matches("privacidad modo sin internet offline red datos conexion guardar historial chats conversaciones cifrar seguridad clave dispositivo telemetria estadisticas rastreo seguimiento")
     val storageVisible = matches("almacenamiento espacio uso gb modelos voz chats gestionar descargados borrar modelo cache limpiar temporal exportar copia respaldo historial")
     val appearanceVisible = matches("apariencia tema amoled negro oscuro pantalla color acento violeta rosa turquesa ambar azul personalizar tamano texto letra fuente grande pequeno animaciones movimiento efectos transiciones")
@@ -169,9 +170,10 @@ fun Ajustes(
                         }
                     }
                 }
-                if (providerVisible || skillsVisible) SettingsSection("Inteligencia", SViolet, surface, border) {
+                if (providerVisible || skillsVisible || permissionsVisible) SettingsSection("Inteligencia", SViolet, surface, border) {
                     if (providerVisible) SettingRow(Icons.Filled.Cloud, SViolet, "Proveedores API", "OpenAI compatible · Anthropic · Gemini", border = border, chevron = true, onClick = { sheet = "providers" })
                     if (skillsVisible) SettingRow(Icons.Filled.Extension, SViolet, "Skills", "Importar y administrar instrucciones SKILL.md", border = border, chevron = true, onClick = { sheet = "skills" })
+                    if (permissionsVisible) SettingRow(Icons.Filled.Security, SViolet, "Permisos de herramientas", "Acceso explícito y denegación predeterminada", border = border, chevron = true, onClick = { sheet = "permissions" })
                 }
                 if (privacyVisible) SettingsSection("Privacidad", STeal, surface, border) {
                     if (matches("modo sin internet offline red datos conexion")) SettingSwitch(Icons.Filled.WifiOff, STeal, "Modo sin internet", "La app no hace ninguna conexión de red", offline, accent) { offline = it; toast = if (it) "Modo sin internet activado" else "Ojo: la app podrá conectarse a la red" }
@@ -270,6 +272,11 @@ fun Ajustes(
                 "skills" -> {
                     Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
                         SkillManager()
+                    }
+                }
+                "permissions" -> {
+                    Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
+                        ToolPermissionManager()
                     }
                 }
                 "licenses" -> {
