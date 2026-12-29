@@ -116,7 +116,7 @@ fun Ajustes(
                         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(8.dp).clip(CircleShape).background(STeal))
                             Spacer(Modifier.width(7.dp))
-                            Text("Todo corre en tu teléfono · 100% local", fontSize = 12.5.sp, color = SGray)
+                            Text("Modelos locales y proveedores API bajo tu control", fontSize = 12.5.sp, color = SGray)
                         }
                     }
                     SettingsOrb(accent, 44)
