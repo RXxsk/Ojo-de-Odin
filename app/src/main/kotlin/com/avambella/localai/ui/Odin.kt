@@ -43,6 +43,7 @@ package com.avambella.localai.ui
  */
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -165,6 +166,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1536,9 +1538,24 @@ fun SvgAssetImage(
     contentDescription: String,
     modifier: Modifier = Modifier,
     animated: Boolean = false,
-    rotate: Boolean = false
+    rotate: Boolean = false,
+    startupAnimation: Boolean = false
 ) {
     val context = LocalContext.current
+    val startupRotation = remember(assetPath, startupAnimation) {
+        Animatable(if (startupAnimation) -180f else 0f)
+    }
+    val startupAlpha = remember(assetPath, startupAnimation) {
+        Animatable(if (startupAnimation) 0f else 1f)
+    }
+    LaunchedEffect(assetPath, startupAnimation) {
+        if (startupAnimation) {
+            coroutineScope {
+                launch { startupRotation.animateTo(0f, tween(1400, easing = LinearEasing)) }
+                startupAlpha.animateTo(1f, tween(900, easing = LinearEasing))
+            }
+        }
+    }
     val bitmap = remember(assetPath) {
         runCatching {
             val svg = SVG.getFromAsset(context.assets, assetPath)
@@ -1596,10 +1613,11 @@ fun SvgAssetImage(
             contentDescription = contentDescription,
             contentScale = androidx.compose.ui.layout.ContentScale.Fit,
             modifier = modifier.graphicsLayer {
-                scaleX = if (rotate) 1f else pulse
-                scaleY = if (rotate) blink else pulse
-                translationY = if (rotate) 0f else floatY.dp.toPx()
-                rotationZ = rotation
+                scaleX = if (startupAnimation) 1f else if (rotate) 1f else pulse
+                scaleY = if (startupAnimation) 1f else if (rotate) blink else pulse
+                translationY = if (startupAnimation || rotate) 0f else floatY.dp.toPx()
+                rotationZ = if (startupAnimation) startupRotation.value else rotation
+                alpha = if (startupAnimation) startupAlpha.value else 1f
             }
         )
     }
