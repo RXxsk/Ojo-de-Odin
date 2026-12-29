@@ -33,12 +33,13 @@ class RemoteProviderClient(
         require(provider.protocol != ProviderProtocol.OPENAI_CHAT_COMPLETIONS) {
             "Use OpenAiCompatibleClient for this protocol"
         }
+        require(provider.auth == ProviderAuth.API_KEY_HEADER || provider.auth == ProviderAuth.NONE) { "This authentication method is not supported by this adapter" }
         require(messages.isNotEmpty()) { "At least one message is required" }
         require(messages.all { it.role in ALLOWED_ROLES }) { "Unsupported chat message role" }
         require(maxOutputTokens in 1..8192) { "Invalid output token limit" }
         require(temperature.isFinite() && temperature in 0.0..2.0) { "Invalid temperature" }
 
-        val endpoint = endpoint(provider)
+        val endpoint = endpoint(provider, model)
         val credential = if (provider.auth == ProviderAuth.NONE) null
             else provider.credentialRef?.let(vault::get)
         if (provider.auth != ProviderAuth.NONE && credential == null) {
@@ -173,7 +174,7 @@ class RemoteProviderClient(
             else -> throw ProviderRequestException("Unsupported provider protocol")
         }
 
-    private fun endpoint(provider: ApiProvider): String {
+    private fun endpoint(provider: ApiProvider, model: ProviderModel): String {
         val uri = try { URI(provider.baseUrl.trim()) } catch (_: Exception) {
             throw IllegalArgumentException("Provider URL is invalid")
         }
@@ -189,16 +190,9 @@ class RemoteProviderClient(
                 if (base.endsWith("/v1/messages")) base else "$base/v1/messages"
             ProviderProtocol.GOOGLE_GEMINI ->
                 if (base.endsWith(":generateContent")) base
-                else "$base/v1beta/models/${modelPath(provider)}:generateContent"
+                else { require(model.id.matches(Regex("^[A-Za-z0-9._-]{1,160}$"))) { "Invalid Gemini model id" }; "$base/v1beta/models/${model.id}:generateContent" }
             ProviderProtocol.OPENAI_CHAT_COMPLETIONS -> error("Unsupported protocol")
         }
-    }
-
-    private fun modelPath(provider: ApiProvider): String {
-        // Gemini model id is resolved from the selected model before request construction.
-        // Endpoint builder uses the provider's first configured model as a safe fallback.
-        return provider.models.firstOrNull()?.id
-            ?: throw IllegalArgumentException("Gemini provider requires at least one configured model")
     }
 
     private fun JSONObject.nullableInt(key: String): Int? =
