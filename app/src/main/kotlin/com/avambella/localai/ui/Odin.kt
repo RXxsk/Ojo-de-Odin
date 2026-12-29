@@ -202,6 +202,16 @@ data class ModeloLocal(
     val archivoPath: String? = null
 )
 
+data class ModeloCatalogo(
+    val id: String, val nombre: String, val detalle: String, val cuantizacion: String,
+    val tamano: String, val ram: String, val contexto: String, val color: Color,
+    val archivo: String, val url: String, val bytesEsperados: Long, val recomendado: Boolean = false
+)
+
+val CATALOGO_MODELOS = listOf(
+    ModeloCatalogo("qwen25-15b-q4km", "Qwen2.5 1.5B Instruct", "Equilibrio para la primera prueba del POCO C65", "Q4_K_M", "≈ 1.12 GB", "Por medir", "1024", Color(0xFF8B6CFF), "qwen2.5-1.5b-instruct-q4_k_m.gguf", "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf", 1_200_000_000L, true),
+    ModeloCatalogo("qwen25-05b-q4km", "Qwen2.5 0.5B Instruct", "Alternativa ligera para validar el motor", "Q4_K_M", "≈ 491 MB", "Por medir", "1024", Color(0xFF00D1B2), "qwen2.5-0.5b-instruct-q4_k_m.gguf", "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf", 515_000_000L)
+)
 enum class TipoAdjunto(
     val etiqueta: String,
     val icono: ImageVector,
@@ -288,6 +298,7 @@ fun Odin(
     onAdjuntar: (TipoAdjunto) -> Unit = {},
     onSeleccionarModelo: (ModeloLocal) -> Unit = {},
     onImportarModelo: () -> Unit = {},
+    onDescargarModelo: (ModeloCatalogo) -> Unit = {},
     onIniciarGrabacion: () -> Unit = {},
     onDetenerGrabacion: () -> Unit = {},
     onLeerRespuesta: (String) -> Unit = {},
@@ -549,6 +560,8 @@ fun Odin(
                     modeloEnUso = modelo,
                     descargandoId = descargandoId,
                     progresoDescarga = progresoDescarga,
+                    catalogo = CATALOGO_MODELOS,
+                    onDescargar = onDescargarModelo,
                     onSeleccionar = { elegido ->
                         modelo = elegido
                         mostrarModelos = false
@@ -1243,6 +1256,8 @@ private fun HojaModelos(
     modeloEnUso: ModeloLocal,
     descargandoId: String?,
     progresoDescarga: Float,
+    catalogo: List<ModeloCatalogo>,
+    onDescargar: (ModeloCatalogo) -> Unit,
     onSeleccionar: (ModeloLocal) -> Unit,
     onImportar: () -> Unit
 ) {
@@ -1256,6 +1271,46 @@ private fun HojaModelos(
         Text("Guardados en tu teléfono · funcionan sin internet", fontSize = 12.sp, color = Gris)
         Spacer(Modifier.height(16.dp))
 
+        Text("Descargar modelos", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text("Descarga directa al almacenamiento privado del teléfono. Se requiere conexión a internet.", fontSize = 11.5.sp, color = Gris)
+        Spacer(Modifier.height(10.dp))
+        catalogo.forEach { item ->
+            val instalado = modelos.any { it.id == item.id && it.descargado }
+            val descargando = item.id == descargandoId
+            Surface(shape = RoundedCornerShape(18.dp), color = Negro, border = BorderStroke(1.dp, if (item.recomendado) item.color.copy(alpha = .75f) else Borde), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.nombre, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                if (item.recomendado) { Spacer(Modifier.width(7.dp)); Etiqueta("PRUEBA", fondo = item.color, textoColor = Negro, borde = item.color) }
+                            }
+                            Text(item.detalle, fontSize = 11.5.sp, color = Gris)
+                        }
+                        if (instalado) {
+                            Etiqueta("Descargado", fondo = Color(0xFF173326), textoColor = Color(0xFF83E6A7), borde = Color(0xFF24543B))
+                        } else if (descargando) {
+                            Text("${(progresoDescarga * 100).toInt()}%", color = Blanco, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        } else {
+                            Button(onClick = { onDescargar(item) }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Blanco, contentColor = Negro), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+                                Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Descargar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text("${item.cuantizacion} · ${item.tamano} · RAM: ${item.ram} · contexto ${item.contexto}", fontSize = 10.5.sp, color = Gris)
+                    if (descargando) {
+                        Spacer(Modifier.height(9.dp))
+                        LinearProgressIndicator(progress = { progresoDescarga.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)), color = Blanco, trackColor = Borde)
+                    }
+                }
+            }
+            Spacer(Modifier.height(9.dp))
+        }
+        Text("Modelos instalados", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
         modelos.forEach { modelo ->
             val enUso = modelo.id == modeloEnUso.id
             val descargando = modelo.id == descargandoId
