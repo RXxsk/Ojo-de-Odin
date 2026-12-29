@@ -31,6 +31,7 @@ class McpClientManager(context: Context) {
     private val connectMutex = Mutex()
     private val sessions = ConcurrentHashMap<String, JsonRpcMcpSession>()
     private val dispatchers = ConcurrentHashMap<String, ToolDispatcher>()
+    private val connectedToolIds = ConcurrentHashMap<String, List<String>>()
 
     fun listServers(): List<McpServerConfig> = repository.list()
 
@@ -55,11 +56,13 @@ class McpClientManager(context: Context) {
             val dispatcher = ToolDispatcher(registry)
             sessions[serverId] = session
             dispatchers[serverId] = dispatcher
+            val toolIds = registry.descriptors().map { it.id }
+            connectedToolIds[serverId] = toolIds
             McpConnectedServer(
                 config = config,
                 serverName = info.name,
                 serverVersion = info.version,
-                toolIds = registry.descriptors().map { it.id }
+                toolIds = toolIds
             )
         } catch (error: Exception) {
             runCatching { session.close() }
@@ -69,6 +72,7 @@ class McpClientManager(context: Context) {
 
     suspend fun disconnect(serverId: String) = connectMutex.withLock {
         dispatchers.remove(serverId)
+        connectedToolIds.remove(serverId)
         sessions.remove(serverId)?.close()
         Unit
     }
@@ -77,14 +81,7 @@ class McpClientManager(context: Context) {
         sessions.filterValues { it.state == McpConnectionState.READY }.keys.toSet()
 
     fun availableToolIds(serverId: String): List<String> =
-        dispatchers[serverId]?.let { dispatcher ->
-            // The registry descriptors are stable for the lifetime of this connection.
-            sessions[serverId]?.let { session ->
-                @Suppress("UNUSED_VARIABLE") val readySession = session
-                dispatcher
-            }
-            emptyList()
-        } ?: emptyList()
+        connectedToolIds[serverId].orEmpty()
 
     suspend fun execute(toolId: String, argumentsJson: String): ToolExecutionResult {
         val serverId = toolId.substringBefore('/', missingDelimiterValue = "")
@@ -106,6 +103,7 @@ class McpClientManager(context: Context) {
         val active = sessions.values.toList()
         sessions.clear()
         dispatchers.clear()
+        connectedToolIds.clear()
         active.forEach { session -> runCatching { session.close() } }
     }
 }
