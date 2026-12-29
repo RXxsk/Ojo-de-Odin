@@ -278,7 +278,7 @@ fun OdinRoot() {
                     }
                 }
             },
-            onEnviarMensaje = { texto, adjuntos, _, historial, onToken, onComplete ->
+            onEnviarMensaje = { texto, adjuntos, selectedModel, historial, onToken, onComplete ->
                 if (adjuntos.isNotEmpty()) {
                     Toast.makeText(
                         context,
@@ -286,24 +286,60 @@ fun OdinRoot() {
                         Toast.LENGTH_LONG
                     ).show()
                     onComplete(false)
+                } else if (selectedModel.remoteProviderId != null && selectedModel.remoteModelId != null) {
+                    remoteGenerationJob?.cancel()
+                    remoteGenerationJob = scope.launch {
+                        try {
+                            val provider = withContext(Dispatchers.IO) {
+                                providerRegistry.get(selectedModel.remoteProviderId)
+                                    ?: throw IllegalStateException("El proveedor ya no existe.")
+                            }
+                            val remoteModel = provider.models.firstOrNull { it.id == selectedModel.remoteModelId }
+                                ?: throw IllegalStateException("El modelo remoto ya no existe.")
+                            val messages = historial.mapNotNull { (role, content) ->
+                                val normalizedRole = when (role) {
+                                    "Usuario" -> "user"
+                                    "Odín" -> "assistant"
+                                    else -> null
+                                }
+                                normalizedRole?.let { ProviderChatMessage(it, content) }
+                            }
+                            val completion = providerRouter.complete(
+                                provider = provider,
+                                model = remoteModel,
+                                messages = messages,
+                                maxOutputTokens = remoteModel.maxOutputTokens?.coerceIn(1, 8192) ?: 512
+                            )
+                            onToken(completion.text)
+                            onComplete(true)
+                        } catch (error: Exception) {
+                            Toast.makeText(context, error.message ?: "Falló la solicitud al proveedor remoto.", Toast.LENGTH_LONG).show()
+                            onComplete(false)
+                        } finally {
+                            remoteGenerationJob = null
+                        }
+                    }
                 } else {
                     scope.launch(Dispatchers.IO) {
                         DeviceMonitor.beginGeneration()
                         val messages = buildNativeChatMessages(historial)
-                        val success = try { NativeLlama.generate(
-                            messages = messages,
-                            maxTokens = 192
-                        ) { fragment ->
-                            DeviceMonitor.recordGeneratedToken()
-                            mainHandler.post { onToken(fragment) }
-                            true
-                        } } finally { DeviceMonitor.endGeneration() }
+                        val success = try {
+                            NativeLlama.generate(messages = messages, maxTokens = 192) { fragment ->
+                                DeviceMonitor.recordGeneratedToken()
+                                mainHandler.post { onToken(fragment) }
+                                true
+                            }
+                        } finally {
+                            DeviceMonitor.endGeneration()
+                        }
                         mainHandler.post { onComplete(success) }
                     }
                 }
             },
             onCancelarGeneracion = {
                 NativeLlama.cancelGeneration()
+                remoteGenerationJob?.cancel()
+                remoteGenerationJob = null
             }
         )
     }
