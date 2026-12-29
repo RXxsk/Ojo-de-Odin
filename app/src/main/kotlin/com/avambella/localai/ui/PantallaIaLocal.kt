@@ -568,13 +568,13 @@ private fun FranjaEstadoLocal(modelo: ModeloLocal, acento: Color) {
         Surface(color = acento, shape = RoundedCornerShape(20.dp)) {
             Text("100% local", modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = Negro, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .1.sp)
         }
-        Text("Q4_K_M", color = Color(0xFFD8D8DC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-        Text("· 4,7 GB", color = Gris, fontSize = 11.5.sp)
+        Text(modelo.cuantizacion, color = Color(0xFFD8D8DC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+        Text("· ${modelo.tamano}", color = Gris, fontSize = 11.5.sp)
         Text("·", color = Color(0xFF5C5C60), fontSize = 11.5.sp)
-        Text("~18 tok/s", color = Color(0xFFD8D8DC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(modelo.velocidad, color = Color(0xFFD8D8DC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
         Text("·", color = Color(0xFF5C5C60), fontSize = 11.5.sp)
         Text("Contexto", color = Gris, fontSize = 11.5.sp)
-        Text("8k", color = Color(0xFFD8D8DC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(modelo.contexto, color = Color(0xFFD8D8DC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 @Composable
@@ -870,7 +870,7 @@ private fun BandejaEscritura(
     onDetenerGrabacion: () -> Unit,
     onEnviar: () -> Unit
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Surface(
             shape = RoundedCornerShape(26.dp),
             color = Superficie,
