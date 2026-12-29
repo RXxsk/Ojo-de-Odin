@@ -66,4 +66,34 @@ class AgentContractsTest {
             SkillManifestParser.parse("unsafe", source)
         }
     }
+    @Test
+    fun authorizationGateFailsClosedForMissingPermission() {
+        val tool = ToolDescriptor("filesystem.read", "Read a file")
+        assertEquals(
+            ToolAuthorization.DENIED,
+            ToolAuthorizationGate.evaluate(tool, ToolPermissionPolicy(emptyList()))
+        )
+    }
+
+    @Test
+    fun authorizationGateKeepsAskSeparateFromAllow() {
+        val tool = ToolDescriptor("network.fetch", "Fetch a URL", requiresNetwork = true)
+        val policy = ToolPermissionPolicy(listOf(ToolPermission(tool.id, PermissionEffect.ASK)))
+        assertEquals(ToolAuthorization.APPROVAL_REQUIRED, ToolAuthorizationGate.evaluate(tool, policy))
+    }
+
+    @Test
+    fun authorizationGateAllowsOnlyExplicitAllow() {
+        val tool = ToolDescriptor("filesystem.read", "Read a file")
+        val policy = ToolPermissionPolicy(listOf(ToolPermission(tool.id, PermissionEffect.ALLOW)))
+        assertEquals(ToolAuthorization.ALLOWED, ToolAuthorizationGate.evaluate(tool, policy))
+    }
+
+    @Test
+    fun authorizationGateRejectsMalformedToolId() {
+        val tool = ToolDescriptor("../secret", "Invalid identifier")
+        val policy = ToolPermissionPolicy(listOf(ToolPermission(tool.id, PermissionEffect.ALLOW)))
+        assertEquals(ToolAuthorization.DENIED, ToolAuthorizationGate.evaluate(tool, policy))
+    }
+
 }
