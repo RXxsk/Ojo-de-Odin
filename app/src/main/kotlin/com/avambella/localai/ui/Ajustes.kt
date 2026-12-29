@@ -98,6 +98,7 @@ fun Ajustes(
     val monitorVisible = matches("monitor dispositivo rendimiento ram memoria temperatura cpu procesador gpu grafica fps fotogramas velocidad tokens segundo bateria termico")
     val modelVisible = matches("modelo predeterminado qwen llama mistral phi gemma elegir cambiar temperatura creatividad precision aleatoriedad contexto maximo tokens memoria conversacion 2k 4k 8k hilos cpu nucleos procesador rendimiento gpu aceleracion grafica vulkan velocidad streaming respuestas palabra por palabra tiempo real")
     val voiceVisible = matches("voz dora kokoro ef_dora elegida femenina paquete descargado 295 mb variante gpu modelo velocidad lectura rapido lento leer respuestas automaticamente idioma espanol lenguaje probar escuchar prueba audio")
+    val providerVisible = matches("proveedores api openai anthropic gemini remoto endpoint clave modelos conectar")
     val privacyVisible = matches("privacidad modo sin internet offline red datos conexion guardar historial chats conversaciones cifrar seguridad clave dispositivo telemetria estadisticas rastreo seguimiento")
     val storageVisible = matches("almacenamiento espacio uso gb modelos voz chats gestionar descargados borrar modelo cache limpiar temporal exportar copia respaldo historial")
     val appearanceVisible = matches("apariencia tema amoled negro oscuro pantalla color acento violeta rosa turquesa ambar azul personalizar tamano texto letra fuente grande pequeno animaciones movimiento efectos transiciones")
@@ -165,6 +166,9 @@ fun Ajustes(
                             Icon(Icons.Filled.PlayArrow, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(7.dp)); Text("Probar voz", fontWeight = FontWeight.ExtraBold)
                         }
                     }
+                }
+                if (providerVisible) SettingsSection("Inteligencia", SViolet, surface, border) {
+                    SettingRow(Icons.Filled.Cloud, SViolet, "Proveedores API", "OpenAI compatible · Anthropic · Gemini", border = border, chevron = true, onClick = { sheet = "providers" })
                 }
                 if (privacyVisible) SettingsSection("Privacidad", STeal, surface, border) {
                     if (matches("modo sin internet offline red datos conexion")) SettingSwitch(Icons.Filled.WifiOff, STeal, "Modo sin internet", "La app no hace ninguna conexión de red", offline, accent) { offline = it; toast = if (it) "Modo sin internet activado" else "Ojo: la app podrá conectarse a la red" }
@@ -254,6 +258,11 @@ fun Ajustes(
                         }
                     }
                     Spacer(Modifier.height(28.dp))
+                }
+                "providers" -> {
+                    Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
+                        ProviderManager()
+                    }
                 }
                 "licenses" -> {
                     Text("Licencias", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = 20.dp))
