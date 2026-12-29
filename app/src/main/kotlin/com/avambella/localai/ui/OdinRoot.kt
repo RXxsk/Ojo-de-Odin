@@ -305,7 +305,6 @@ fun OdinRoot() {
                                 add(ProviderChatMessage(
                                     "system",
                                     "Eres Odín, un asistente útil, preciso y seguro. Responde en español salvo que el usuario solicite otro idioma." +
-                if (skillContext.isBlank()) "" else "\\n\\nSkills activas:\\n" + skillContext +
                                         if (skillContext.isBlank()) "" else "\n\nSkills activas:\n" + skillContext
                                 ))
                                 historial.forEach { (role, content) ->
@@ -375,9 +374,9 @@ private fun buildSkillContext(repository: SkillRepository): String =
         .take(8)
         .mapNotNull { skill ->
             repository.readInstructions(skill.id)?.takeIf { it.isNotBlank() }
-                ?.let { "## " + skill.name + "\\n" + it }
+                ?.let { "## " + skill.name + "\n" + it }
         }
-        .joinToString("\\n\\n")
+        .joinToString("\n\n")
         .take(1_800)
 
 private fun buildNativeChatMessages(
@@ -408,7 +407,8 @@ private fun buildNativeChatMessages(
     return listOf(
         NativeLlama.ChatMessage(
             "system",
-            "Eres Odín, un asistente útil, preciso y seguro. Responde en español salvo que el usuario solicite otro idioma."
+            "Eres Odín, un asistente útil, preciso y seguro. Responde en español salvo que el usuario solicite otro idioma." +
+                if (skillContext.isBlank()) "" else "\n\nSkills activas:\n" + skillContext
         )
     ) + turns
 }
