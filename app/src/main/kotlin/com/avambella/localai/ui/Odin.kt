@@ -263,8 +263,8 @@ data class Mensaje(
 
 private val modeloPendiente = ModeloLocal(
     id = "motor-local-pendiente",
-    nombre = "Motor IA no conectado",
-    detalle = "La interfaz está lista; falta integrar el motor de inferencia",
+    nombre = "Sin modelo cargado",
+    detalle = "Importa un archivo GGUF compatible para iniciar el motor local",
     cuantizacion = "—",
     tamano = "—",
     ram = "—",
