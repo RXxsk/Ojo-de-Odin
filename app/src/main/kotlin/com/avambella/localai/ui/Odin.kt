@@ -302,7 +302,7 @@ fun Odin(
     conversacionActivaId: String? = null,
     onCreateConversation: ((String) -> Unit) -> Unit = { created -> created("") },
     onSelectConversation: (String) -> Unit = {},
-    onRunSlashCommand: (String) -> String = { "El comando no está disponible." },
+    onRunSlashCommand: (String, ModeloLocal, List<ModeloLocal>) -> String = { _, _, _ -> "El comando no está disponible." },
     onMessagesChanged: (List<Mensaje>) -> Unit = {},
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal, historial: List<Pair<String, String>>, onToken: (String) -> Unit, onComplete: (Boolean) -> Unit) -> Unit = { _, _, _, _, _, onComplete -> onComplete(false) },
     onCancelarGeneracion: () -> Unit = {},
@@ -387,7 +387,7 @@ fun Odin(
             if (limpio.isEmpty() && adjuntos.isEmpty()) return
             if (limpio.startsWith("/") && adjuntos.isEmpty()) {
                 detenerGeneracion()
-                when (val result = onRunSlashCommand(limpio)) {
+                when (val result = onRunSlashCommand(limpio, modelo, modelos)) {
                     "__ODIN_NEW_CHAT__" -> { nuevoChat(); return }
                     "__ODIN_CLEAR_CHAT__" -> {
                         mensajes = emptyList()
