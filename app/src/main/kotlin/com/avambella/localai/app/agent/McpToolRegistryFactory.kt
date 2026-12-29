@@ -8,6 +8,7 @@ import com.avambella.localai.mcp.McpServerConfig
 import com.avambella.localai.mcp.McpSession
 import com.avambella.localai.mcp.McpToolCall
 import com.avambella.localai.mcp.McpToolDefinition
+import com.avambella.localai.mcp.McpInputSchemaValidator
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -32,6 +33,7 @@ object McpToolRegistryFactory {
                 modifiesData = true
             )
             handlers[descriptor] = ToolHandler { arguments ->
+                McpInputSchemaValidator.validate(tool.inputSchemaJson, arguments)
                 val result = session.callTool(McpToolCall(tool.name, arguments))
                 if (result.isError) throw IllegalStateException("MCP tool reported an error")
                 val blocks = JSONArray()
