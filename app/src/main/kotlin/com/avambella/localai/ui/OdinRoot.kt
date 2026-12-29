@@ -28,6 +28,7 @@ import com.avambella.localai.agent.ProviderClientRouter
 import com.avambella.localai.agent.ProviderRegistry
 import com.avambella.localai.agent.RemoteProviderClient
 import com.avambella.localai.agent.SkillRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -440,6 +441,8 @@ fun OdinRoot() {
                                 throw IllegalStateException("Se alcanzó el límite de iteraciones de herramientas.")
                             }
                             onComplete(true)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
                         } catch (error: Exception) {
                             Toast.makeText(context, error.message ?: "Falló la solicitud al proveedor remoto.", Toast.LENGTH_LONG).show()
                             onComplete(false)
