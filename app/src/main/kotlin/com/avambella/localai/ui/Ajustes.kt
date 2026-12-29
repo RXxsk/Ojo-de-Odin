@@ -464,5 +464,76 @@ private fun BottomTab(label: String, icon: androidx.compose.ui.graphics.vector.I
     }
 }
 
+
+@Composable
+private fun MonitorDeviceSection(surface: Color, border: Color, accent: Color) {
+    val context = LocalContext.current
+    var snapshot by remember { mutableStateOf<DeviceSnapshot?>(null) }
+    var fps by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        launch {
+            var frames = 0
+            var windowStart = withFrameNanos { it }
+            while (true) {
+                withFrameNanos { frames++ }
+                val now = android.os.SystemClock.elapsedRealtimeNanos()
+                if (now - windowStart >= 1_000_000_000L) {
+                    fps = frames
+                    frames = 0
+                    windowStart = now
+                }
+            }
+        }
+        while (true) {
+            snapshot = withContext(Dispatchers.IO) { DeviceMonitor.read(context) }
+            delay(1000)
+        }
+    }
+    SettingsSection("Monitor del dispositivo", STeal, surface, border) {
+        val data = snapshot
+        if (data == null) {
+            Text("Midiendo recursos del teléfono…", color = SGray, fontSize = 12.5.sp, modifier = Modifier.padding(16.dp))
+        } else {
+            val usedRam = (data.totalRamMb - data.availableRamMb).coerceAtLeast(0)
+            val usedPercent = if (data.totalRamMb > 0) usedRam.toFloat() / data.totalRamMb else 0f
+            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Memoria RAM", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("${usedRam} / ${data.totalRamMb} MB", color = SGray, fontSize = 12.sp)
+                }
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(progress = { usedPercent.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(8.dp)), color = accent, trackColor = SSurface2)
+                Text("Disponible: ${data.availableRamMb} MB · Proceso de Ojo de Odín: ${data.appPssMb} MB", color = SGray, fontSize = 11.5.sp, modifier = Modifier.padding(top = 6.dp))
+                HorizontalDivider(color = SBorder, modifier = Modifier.padding(vertical = 12.dp))
+                MonitorMetricRow("CPU", data.cpuPercent?.let { "$it%" } ?: "Calculando…", data.cpuPercent?.let { (it / 100f).coerceIn(0f, 1f) }, SBlue)
+                MonitorMetricRow("Temperatura de batería", data.batteryTempC?.let { String.format(Locale("es", "ES"), "%.1f °C", it) } ?: "No disponible", null, SAmber)
+                MonitorMetricRow("Estado térmico Android", data.thermalLabel, null, SRed)
+                MonitorMetricRow("GPU", data.gpuLabel, null, SViolet)
+                MonitorMetricRow("FPS de interfaz", "$fps FPS · estimación de frames de Compose", null, STeal)
+                MonitorMetricRow("Generación IA", String.format(Locale("es", "ES"), "%.2f tokens/s", DeviceMonitor.tokensPerSecond()), null, SPink)
+                Text("Actualización cada segundo. La temperatura mostrada es la de batería, no la del chip. Android no ofrece una lectura GPU/FPS universal; GPU queda como no disponible y los FPS son una estimación de los frames observados por Compose.", color = SGray2, fontSize = 10.5.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonitorMetricRow(label: String, value: String, progress: Float?, tint: Color) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(tint))
+                Spacer(Modifier.width(8.dp))
+                Text(label, color = Color(0xFFE8E8EC), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Text(value, color = Color.White, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        if (progress != null) {
+            Spacer(Modifier.height(5.dp))
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(8.dp)), color = tint, trackColor = SSurface2)
+        }
+    }
+}
+
 private fun fmt(value: Float, decimals: Int): String =
     String.format(Locale("es", "ES"), "%." + decimals + "f", value).replace('.', ',')
