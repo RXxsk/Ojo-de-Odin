@@ -5,6 +5,8 @@ import com.avambella.localai.agent.ProviderTool
 import com.avambella.localai.agent.ToolDispatcher
 import com.avambella.localai.agent.ToolExecutionResult
 import com.avambella.localai.agent.ToolPermissionStore
+import com.avambella.localai.agent.ToolPermissionPolicy
+import com.avambella.localai.agent.ToolPermission
 import com.avambella.localai.agent.PermissionEffect
 import com.avambella.localai.mcp.HttpMcpTransport
 import com.avambella.localai.mcp.McpClientInfo
