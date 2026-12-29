@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "OjoDeOdin"
-include(":app", ":core-design", ":core-mode", ":core-security", ":core-bridge", ":core-mcp")
+include(":app", ":core-design", ":core-mode", ":core-security", ":core-bridge", ":core-mcp", ":core-agent")
