@@ -16,15 +16,13 @@ class ToolPermissionStore(context: Context) {
 
     @Synchronized
     fun get(toolId: String): PermissionEffect {
-        if (!isValidToolId(toolId)) return PermissionEffect.DENY
-        return preferences.getString(toolId, null)
-            ?.let { raw -> runCatching { PermissionEffect.valueOf(raw) }.getOrNull() }
-            ?: PermissionEffect.DENY
+        if (!ToolPermissionCodec.isValidToolId(toolId)) return PermissionEffect.DENY
+        return ToolPermissionCodec.decode(preferences.getString(toolId, null))
     }
 
     @Synchronized
     fun set(toolId: String, effect: PermissionEffect) {
-        require(isValidToolId(toolId)) { "Invalid tool identifier" }
+        require(ToolPermissionCodec.isValidToolId(toolId)) { "Invalid tool identifier" }
         val editor = preferences.edit()
         if (effect == PermissionEffect.DENY) {
             editor.remove(toolId)
@@ -36,7 +34,7 @@ class ToolPermissionStore(context: Context) {
 
     @Synchronized
     fun remove(toolId: String) {
-        if (isValidToolId(toolId)) {
+        if (ToolPermissionCodec.isValidToolId(toolId)) {
             check(preferences.edit().remove(toolId).commit()) {
                 "Could not remove tool permission"
             }
@@ -46,9 +44,8 @@ class ToolPermissionStore(context: Context) {
     @Synchronized
     fun snapshot(): Map<String, PermissionEffect> =
         preferences.all.mapNotNull { (toolId, raw) ->
-            if (!isValidToolId(toolId) || raw !is String) return@mapNotNull null
-            val effect = runCatching { PermissionEffect.valueOf(raw) }.getOrNull()
-                ?: return@mapNotNull null
+            if (!ToolPermissionCodec.isValidToolId(toolId) || raw !is String) return@mapNotNull null
+            val effect = ToolPermissionCodec.decode(raw)
             if (effect == PermissionEffect.DENY) null else toolId to effect
         }.toMap()
 
@@ -56,11 +53,19 @@ class ToolPermissionStore(context: Context) {
     fun policy(): ToolPermissionPolicy =
         ToolPermissionPolicy(snapshot().map { (id, effect) -> ToolPermission(id, effect) })
 
-    private fun isValidToolId(toolId: String): Boolean =
-        toolId.length in 1..128 && TOOL_ID.matches(toolId)
-
     private companion object {
         const val PREFERENCES_NAME = "odin_tool_permissions_v1"
-        val TOOL_ID = Regex("^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$")
     }
+}
+
+/** Pure validation/decoding kept separate so malformed persisted values are testable. */
+internal object ToolPermissionCodec {
+    private val toolIdPattern = Regex("^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$")
+
+    fun isValidToolId(toolId: String): Boolean =
+        toolId.length in 1..128 && toolIdPattern.matches(toolId)
+
+    fun decode(raw: String?): PermissionEffect =
+        raw?.let { runCatching { PermissionEffect.valueOf(it) }.getOrNull() }
+            ?: PermissionEffect.DENY
 }
