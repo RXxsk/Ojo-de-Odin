@@ -186,11 +186,19 @@ class RemoteProviderClient(
         }
         val base = provider.baseUrl.trim().trimEnd('/')
         return when (provider.protocol) {
-            ProviderProtocol.ANTHROPIC_MESSAGES ->
-                if (base.endsWith("/v1/messages")) base else "$base/v1/messages"
-            ProviderProtocol.GOOGLE_GEMINI ->
-                if (base.endsWith(":generateContent")) base
-                else { require(model.id.matches(Regex("^[A-Za-z0-9._-]{1,160}$"))) { "Invalid Gemini model id" }; "$base/v1beta/models/${model.id}:generateContent" }
+            ProviderProtocol.ANTHROPIC_MESSAGES -> when {
+                base.endsWith("/v1/messages") -> base
+                base.endsWith("/v1") -> "$base/messages"
+                else -> "$base/v1/messages"
+            }
+            ProviderProtocol.GOOGLE_GEMINI -> {
+                require(model.id.matches(Regex("^[A-Za-z0-9._-]{1,160}$"))) { "Invalid Gemini model id" }
+                when {
+                    base.endsWith(":generateContent") -> base
+                    base.endsWith("/v1beta") -> "$base/models/${model.id}:generateContent"
+                    else -> "$base/v1beta/models/${model.id}:generateContent"
+                }
+            }
             ProviderProtocol.OPENAI_CHAT_COMPLETIONS -> error("Unsupported protocol")
         }
     }
