@@ -119,7 +119,7 @@ fun OdinRoot() {
                     scope.launch {
                         importandoModelo = true
                         try {
-                            val stored = repository.downloadGguf(catalog.url, catalog.archivo, onProgress)
+                            val stored = repository.downloadGguf(catalog.url, catalog.archivo, catalog.bytesEsperados, onProgress)
                             val loaded = withContext(Dispatchers.IO) { NativeLlama.loadModel(stored.path, contextSize = 1024) }
                             if (loaded) {
                                 modelos = listOf(toUiModel(stored, catalog))
