@@ -8,6 +8,7 @@ import com.avambella.localai.mcp.McpServerConfig
 import com.avambella.localai.mcp.McpSession
 import com.avambella.localai.mcp.McpToolCall
 import com.avambella.localai.mcp.McpToolDefinition
+import com.avambella.localai.mcp.McpToolIdentity
 import com.avambella.localai.mcp.McpInputSchemaValidator
 import org.json.JSONArray
 import org.json.JSONObject
@@ -25,7 +26,7 @@ object McpToolRegistryFactory {
 
         tools.forEach { tool ->
             require(seenNames.add(tool.name)) { "Duplicate MCP tool name: ${tool.name}" }
-            val toolId = "mcp:${server.id}/${tool.name}"
+            val toolId = McpToolIdentity.permissionId(server.id, tool.name)
             val descriptor = ToolDescriptor(
                 id = toolId,
                 description = "MCP ${server.name}: ${tool.description}",
