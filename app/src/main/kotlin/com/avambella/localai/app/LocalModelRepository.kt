@@ -92,10 +92,12 @@ class LocalModelRepository(context: Context) {
     suspend fun downloadGguf(
         url: String,
         fileName: String,
+        expectedBytes: Long,
         onProgress: (Float) -> Unit
     ): StoredModel = withContext(Dispatchers.IO) {
         require(fileName.endsWith(".gguf", ignoreCase = true)) { "Nombre GGUF no válido" }
         modelsDirectory.mkdirs()
+        require(modelsDirectory.usableSpace > expectedBytes + 64L * 1024L * 1024L) { "No hay espacio libre suficiente para descargar este modelo" }
         val id = UUID.randomUUID().toString()
         val destination = File(modelsDirectory, "${id}_${fileName}")
         val temporary = File(modelsDirectory, "${id}.download")
@@ -110,7 +112,7 @@ class LocalModelRepository(context: Context) {
         try {
             connection.connect()
             check(connection.responseCode in 200..299) { "El servidor rechazó la descarga (HTTP ${connection.responseCode})" }
-            val expected = connection.contentLengthLong
+            val expected = connection.contentLengthLong.takeIf { it > 0L } ?: expectedBytes
             require(expected <= MAX_MODEL_BYTES) { "El modelo supera el límite de 2 GB" }
             var copied = 0L
             connection.inputStream.use { input ->
