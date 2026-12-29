@@ -198,7 +198,8 @@ data class ModeloLocal(
     val velocidad: String,
     val contexto: String,
     val color: Color,
-    val descargado: Boolean
+    val descargado: Boolean,
+    val archivoPath: String? = null
 )
 
 enum class TipoAdjunto(
@@ -285,6 +286,7 @@ fun Odin(
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal) -> Unit = { _, _, _ -> },
     onAdjuntar: (TipoAdjunto) -> Unit = {},
     onSeleccionarModelo: (ModeloLocal) -> Unit = {},
+    onImportarModelo: () -> Unit = {},
     onIniciarGrabacion: () -> Unit = {},
     onDetenerGrabacion: () -> Unit = {},
     onLeerRespuesta: (String) -> Unit = {},
@@ -325,6 +327,11 @@ fun Odin(
         var trabajoGeneracion by remember { mutableStateOf<Job?>(null) }
         var descargandoId by remember { mutableStateOf<String?>(null) }
         var progresoDescarga by remember { mutableFloatStateOf(0f) }
+
+        LaunchedEffect(modelosIniciales) {
+            modelos = modelosIniciales
+            modelosIniciales.firstOrNull { it.descargado }?.let { modelo = it }
+        }
 
         val acento by animateColorAsState(modelo.color, label = "acento")
         val puedeEnviar = modelo.descargado && (texto.isNotBlank() || adjuntos.isNotEmpty())
@@ -517,7 +524,7 @@ fun Odin(
                         mostrarModelos = false
                         onSeleccionarModelo(elegido)
                     },
-                    onDescargar = { /* Gestor de modelos pendiente de integración. */ }
+                    onImportar = onImportarModelo
                 )
             }
         }
@@ -1207,7 +1214,7 @@ private fun HojaModelos(
     descargandoId: String?,
     progresoDescarga: Float,
     onSeleccionar: (ModeloLocal) -> Unit,
-    onDescargar: (ModeloLocal) -> Unit
+    onImportar: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -1283,7 +1290,18 @@ private fun HojaModelos(
             Column(Modifier.padding(16.dp)) {
                 Text("Gestor de modelos", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(4.dp))
-                Text("La descarga, importación y selección de modelos se habilitarán cuando se integre el motor de inferencia.", fontSize = 12.sp, color = Gris)
+                Text("Importa un modelo GGUF desde el almacenamiento de tu teléfono. Se validará y cargará en el motor local antes de habilitar el chat.", fontSize = 12.sp, color = Gris)
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = onImportar,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Blanco, contentColor = Negro)
+                ) {
+                    Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Importar modelo GGUF", fontWeight = FontWeight.Bold)
+                }
             }
         }
         Spacer(Modifier.height(20.dp))
