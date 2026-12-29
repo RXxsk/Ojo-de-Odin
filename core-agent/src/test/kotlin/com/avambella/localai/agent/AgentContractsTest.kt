@@ -2,6 +2,7 @@ package com.avambella.localai.agent
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -95,5 +96,82 @@ class AgentContractsTest {
         val policy = ToolPermissionPolicy(listOf(ToolPermission(tool.id, PermissionEffect.ALLOW)))
         assertEquals(ToolAuthorization.DENIED, ToolAuthorizationGate.evaluate(tool, policy))
     }
+
+    @Test
+    fun dispatcherDoesNotRunUnregisteredTools() = runBlocking {
+        var executed = false
+        val registry = ToolRegistry(emptyMap())
+        val dispatcher = ToolDispatcher(registry)
+        val result = dispatcher.execute(
+            "filesystem.read",
+            "{}",
+            ToolPermissionPolicy(listOf(ToolPermission("filesystem.read", PermissionEffect.ALLOW)))
+        )
+        assertEquals(ToolExecutionResult.Rejected(ToolRejection.NOT_REGISTERED), result)
+        assertEquals(false, executed)
+    }
+
+    @Test
+    fun dispatcherRequiresExplicitAllowAndDoesNotRunAsk() = runBlocking {
+        var executions = 0
+        val descriptor = ToolDescriptor("network.fetch", "Fetch remote content", requiresNetwork = true)
+        val registry = ToolRegistry(mapOf(descriptor to ToolHandler {
+            executions++
+            "ok"
+        }))
+        val dispatcher = ToolDispatcher(registry)
+        val ask = dispatcher.execute(
+            descriptor.id, "{}", ToolPermissionPolicy(listOf(ToolPermission(descriptor.id, PermissionEffect.ASK)))
+        )
+        assertEquals(ToolExecutionResult.Rejected(ToolRejection.APPROVAL_REQUIRED), ask)
+        assertEquals(0, executions)
+        val denied = dispatcher.execute(descriptor.id, "{}", ToolPermissionPolicy(emptyList()))
+        assertEquals(ToolExecutionResult.Rejected(ToolRejection.PERMISSION_DENIED), denied)
+        assertEquals(0, executions)
+    }
+
+    @Test
+    fun dispatcherExecutesOnlyExplicitlyAllowedRegisteredTool() = runBlocking {
+        var received = ""
+        val descriptor = ToolDescriptor("filesystem.read", "Read a user-approved file")
+        val dispatcher = ToolDispatcher(
+            ToolRegistry(mapOf(descriptor to ToolHandler { args -> received = args; "file contents" }))
+        )
+        val result = dispatcher.execute(
+            descriptor.id, """{"path":"notes.txt"}""",
+            ToolPermissionPolicy(listOf(ToolPermission(descriptor.id, PermissionEffect.ALLOW)))
+        )
+        assertEquals(ToolExecutionResult.Completed("file contents"), result)
+        assertEquals("""{"path":"notes.txt"}""", received)
+    }
+
+    @Test
+    fun dispatcherRejectsOversizedInputBeforeExecution() = runBlocking {
+        var executions = 0
+        val descriptor = ToolDescriptor("filesystem.read", "Read a file")
+        val dispatcher = ToolDispatcher(
+            ToolRegistry(mapOf(descriptor to ToolHandler { executions++; "ok" })),
+            maxInputChars = 3
+        )
+        val result = dispatcher.execute(
+            descriptor.id, "1234",
+            ToolPermissionPolicy(listOf(ToolPermission(descriptor.id, PermissionEffect.ALLOW)))
+        )
+        assertEquals(ToolExecutionResult.Rejected(ToolRejection.INPUT_TOO_LARGE), result)
+        assertEquals(0, executions)
+    }
+
+    @Test
+    fun registryRejectsInvalidAndDuplicateToolIds() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ToolRegistry(mapOf(ToolDescriptor("../bad", "Bad") to ToolHandler { "never" }))
+        }
+        val first = ToolDescriptor("filesystem.read", "Read")
+        val second = ToolDescriptor("filesystem.read", "Read again")
+        assertThrows(IllegalArgumentException::class.java) {
+            ToolRegistry(linkedMapOf(first to ToolHandler { "one" }, second to ToolHandler { "two" }))
+        }
+    }
+
 
 }
