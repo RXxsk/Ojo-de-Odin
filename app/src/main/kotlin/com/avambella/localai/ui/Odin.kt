@@ -298,7 +298,7 @@ fun Odin(
     mensajesIniciales: List<Mensaje> = emptyList(),
     conversaciones: List<ConversationStore.Conversation> = emptyList(),
     conversacionActivaId: String? = null,
-    onCreateConversation: () -> Unit = {},
+    onCreateConversation: ((String) -> Unit) -> Unit = { created -> created("") },
     onSelectConversation: (String) -> Unit = {},
     onMessagesChanged: (List<Mensaje>) -> Unit = {},
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal, historial: List<Pair<String, String>>, onToken: (String) -> Unit, onComplete: (Boolean) -> Unit) -> Unit = { _, _, _, _, _, onComplete -> onComplete(false) },
@@ -440,10 +440,9 @@ fun Odin(
 
         fun nuevoChat() {
             detenerGeneracion()
-            mensajes = emptyList()
-            onCreateConversation()
             adjuntos = emptyList()
             texto = ""
+            onCreateConversation { mensajes = emptyList() }
             alcance.launch { estadoCajon.close() }
         }
 
