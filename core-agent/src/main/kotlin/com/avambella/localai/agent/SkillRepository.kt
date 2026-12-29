@@ -3,6 +3,10 @@ package com.avambella.localai.agent
 import android.content.Context
 import java.io.File
 import java.io.IOException
+import java.io.FileOutputStream
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * Private, bounded storage for imported SKILL.md files.
@@ -29,14 +33,27 @@ class SkillRepository(context: Context) {
         val destination = File(directory, SKILL_FILE)
         val temporary = File(directory, "$SKILL_FILE.tmp")
         try {
-            temporary.outputStream().buffered().use { output ->
+            FileOutputStream(temporary).use { output ->
                 output.write(source.toByteArray(Charsets.UTF_8))
                 output.flush()
+                output.fd.sync()
             }
-            if (destination.exists() && !destination.delete()) {
-                throw IOException("Unable to replace existing skill")
+            try {
+                Files.move(
+                    temporary.toPath(),
+                    destination.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                // Same-directory replacement remains non-destructive on filesystems
+                // that do not expose atomic moves.
+                Files.move(
+                    temporary.toPath(),
+                    destination.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING
+                )
             }
-            if (!temporary.renameTo(destination)) throw IOException("Unable to commit imported skill")
         } finally {
             if (temporary.exists()) temporary.delete()
         }
