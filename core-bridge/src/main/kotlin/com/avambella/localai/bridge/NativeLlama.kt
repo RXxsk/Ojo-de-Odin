@@ -6,7 +6,7 @@ package com.avambella.localai.bridge
  * Model loading and generation are blocking; call them from Dispatchers.IO or
  * another worker thread. The model path must point to a readable GGUF file.
  * Generation currently uses greedy sampling and streams token pieces through
- * [TokenCallback]. Chat-template formatting is the caller's responsibility.
+ * [TokenCallback]. The native bridge applies the GGUF chat template when the model provides one.
  */
 object NativeLlama {
     fun interface TokenCallback {
@@ -54,7 +54,7 @@ object NativeLlama {
     }
 
     /**
-     * Generates up to [maxTokens] tokens and streams decoded text pieces to [onToken].
+     * Generates up to [maxTokens] tokens from one user message and streams decoded text pieces to [onToken].
      * Returns true when generation completes normally, false on cancellation or error.
      * Must be called off the main thread.
      */
