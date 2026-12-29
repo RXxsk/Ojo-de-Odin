@@ -634,6 +634,7 @@ fun Odin(
                         if (elegido.id == modelo.id) {
                             mostrarModelos = false
                         } else {
+                            detenerGeneracion()
                             onSeleccionarModelo(elegido) { cargado ->
                                 if (cargado) {
                                     modelo = elegido
