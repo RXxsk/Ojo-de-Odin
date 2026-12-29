@@ -16,6 +16,42 @@ llama_context *g_context = nullptr;
 bool g_backend_initialized = false;
 std::atomic<bool> g_cancel_generation{false};
 
+std::string jstring_to_utf8(JNIEnv *env, jstring value) {
+    if (value == nullptr) return {};
+    const jchar *chars = env->GetStringChars(value, nullptr);
+    if (chars == nullptr) return {};
+    const jsize length = env->GetStringLength(value);
+    std::string output;
+    output.reserve(static_cast<size_t>(length) * 3);
+    for (jsize i = 0; i < length; ++i) {
+        uint32_t codepoint = chars[i];
+        if (codepoint >= 0xD800 && codepoint <= 0xDBFF &&
+            i + 1 < length && chars[i + 1] >= 0xDC00 && chars[i + 1] <= 0xDFFF) {
+            codepoint = 0x10000 + ((codepoint - 0xD800) << 10) +
+                    (static_cast<uint32_t>(chars[++i]) - 0xDC00);
+        } else if (codepoint >= 0xD800 && codepoint <= 0xDFFF) {
+            codepoint = 0xFFFD;
+        }
+        if (codepoint <= 0x7F) {
+            output.push_back(static_cast<char>(codepoint));
+        } else if (codepoint <= 0x7FF) {
+            output.push_back(static_cast<char>(0xC0 | (codepoint >> 6)));
+            output.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+        } else if (codepoint <= 0xFFFF) {
+            output.push_back(static_cast<char>(0xE0 | (codepoint >> 12)));
+            output.push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)));
+            output.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+        } else {
+            output.push_back(static_cast<char>(0xF0 | (codepoint >> 18)));
+            output.push_back(static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F)));
+            output.push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)));
+            output.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
+        }
+    }
+    env->ReleaseStringChars(value, chars);
+    return output;
+}
+
 void unload_model_locked() {
     g_cancel_generation.store(true);
     if (g_context != nullptr) {
@@ -161,10 +197,7 @@ Java_com_avambella_localai_bridge_NativeLlama_nativeLoadModel(
         JNIEnv *env, jobject /* thiz */, jstring model_path, jint context_size) {
     if (model_path == nullptr) return JNI_FALSE;
 
-    const char *path_chars = env->GetStringUTFChars(model_path, nullptr);
-    if (path_chars == nullptr) return JNI_FALSE;
-    const std::string path(path_chars);
-    env->ReleaseStringUTFChars(model_path, path_chars);
+    const std::string path = jstring_to_utf8(env, model_path);
     if (path.empty()) return JNI_FALSE;
 
     const uint32_t safe_context = static_cast<uint32_t>(
@@ -207,10 +240,7 @@ Java_com_avambella_localai_bridge_NativeLlama_nativeGenerate(
         JNIEnv *env, jobject /* thiz */, jstring prompt, jint max_tokens,
         jobject callback) {
     if (prompt == nullptr || callback == nullptr) return JNI_FALSE;
-    const char *prompt_chars = env->GetStringUTFChars(prompt, nullptr);
-    if (prompt_chars == nullptr) return JNI_FALSE;
-    const std::string prompt_text(prompt_chars);
-    env->ReleaseStringUTFChars(prompt, prompt_chars);
+    const std::string prompt_text = jstring_to_utf8(env, prompt);
     if (prompt_text.empty()) return JNI_FALSE;
 
     jclass callback_class = env->GetObjectClass(callback);
