@@ -313,7 +313,8 @@ fun Odin(
     onIniciarGrabacion: () -> Unit = {},
     onDetenerGrabacion: () -> Unit = {},
     onLeerRespuesta: (String) -> Unit = {},
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    onManageProviders: () -> Unit = {}
 ) {
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -619,6 +620,7 @@ fun Odin(
                     onProgresoDescarga = { progresoDescarga = it },
                     catalogo = CATALOGO_MODELOS,
                     onDescargar = onDescargarModelo,
+                    onManageProviders = onManageProviders,
                     onSeleccionar = { elegido ->
                         if (elegido.id == modelo.id) {
                             mostrarModelos = false
@@ -1328,7 +1330,8 @@ private fun HojaModelos(
     catalogo: List<ModeloCatalogo>,
     onDescargar: (ModeloCatalogo, (Float) -> Unit, (Boolean) -> Unit) -> Unit,
     onSeleccionar: (ModeloLocal) -> Unit,
-    onImportar: () -> Unit
+    onImportar: () -> Unit,
+    onManageProviders: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -1342,6 +1345,24 @@ private fun HojaModelos(
 
         Text("Descargar modelos", fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text("Descarga directa al almacenamiento privado del teléfono. Se requiere conexión a internet.", fontSize = 11.5.sp, color = Gris)
+        Spacer(Modifier.height(8.dp))
+        Surface(
+            onClick = onManageProviders,
+            color = Color(0xFF171717),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, Borde),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Cloud, contentDescription = null, tint = Blanco, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(9.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Gestionar proveedores API", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("OpenAI compatible · Anthropic · Gemini", fontSize = 10.5.sp, color = Gris)
+                }
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Gris)
+            }
+        }
         Spacer(Modifier.height(10.dp))
         catalogo.forEach { item ->
             val instalado = modelos.any { it.id == item.id && it.descargado }
