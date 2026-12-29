@@ -173,9 +173,9 @@ fun OdinRoot() {
                 } else {
                     scope.launch(Dispatchers.IO) {
                         DeviceMonitor.beginGeneration()
-                        val prompt = buildConversationPrompt(historial)
+                        val messages = buildNativeChatMessages(historial)
                         val success = try { NativeLlama.generate(
-                            prompt = prompt,
+                            messages = messages,
                             maxTokens = 192
                         ) { fragment ->
                             DeviceMonitor.recordGeneratedToken()
@@ -201,22 +201,37 @@ private fun formatModelSize(bytes: Long): String {
 
 
 /**
- * Builds a bounded, role-labelled transcript for the current local model.
- * llama.cpp applies the GGUF chat template around this single user payload.
- * Keeping the newest turns prevents old conversation text from consuming the
- * small context window configured for entry-level Android devices.
+ * Builds a bounded sequence of genuine chat roles for llama.cpp's GGUF template.
+ * The POCO C65 profile keeps the latest turns and caps text size before tokenization.
  */
-private fun buildConversationPrompt(history: List<Pair<String, String>>): String {
+private fun buildNativeChatMessages(
+    history: List<Pair<String, String>>
+): List<NativeLlama.ChatMessage> {
     val maxCharacters = 2_800
-    val transcript = history.takeLast(16).joinToString("\n\n") { (role, content) ->
-        val safeRole = if (role == "Odín") "Odín" else "Usuario"
-        "$safeRole: ${content.trim()}"
+    val selected = history.asReversed().take(16).asReversed()
+    val bounded = mutableListOf<Pair<String, String>>()
+    var used = 0
+    for ((role, content) in selected.asReversed()) {
+        val clean = content.trim()
+        if (clean.isBlank()) continue
+        val remaining = maxCharacters - used
+        if (remaining <= 0) break
+        val clipped = if (clean.length > remaining) clean.takeLast(remaining) else clean
+        bounded.add(role to clipped)
+        used += clipped.length
     }
-    val boundedTranscript = if (transcript.length <= maxCharacters) {
-        transcript
-    } else {
-        "[Parte anterior del historial omitida para respetar el contexto.]\n" +
-            transcript.takeLast(maxCharacters)
+    val turns = bounded.asReversed().mapNotNull { (role, content) ->
+        val nativeRole = when (role) {
+            "Usuario" -> "user"
+            "Odín" -> "assistant"
+            else -> null
+        }
+        nativeRole?.let { NativeLlama.ChatMessage(it, content) }
     }
-    return "Continúa esta conversación en español. Usa el historial como contexto y responde al último mensaje del Usuario.\n\n$boundedTranscript\n\nOdín:"
+    return listOf(
+        NativeLlama.ChatMessage(
+            "system",
+            "Eres Odín, un asistente útil, preciso y seguro. Responde en español salvo que el usuario solicite otro idioma."
+        )
+    ) + turns
 }
