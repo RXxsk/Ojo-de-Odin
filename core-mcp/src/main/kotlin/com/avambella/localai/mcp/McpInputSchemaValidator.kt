@@ -98,9 +98,12 @@ object McpInputSchemaValidator {
                     }
                 }
                 val additional = schema.opt("additionalProperties")
-                if (additional is Boolean && !additional && properties != null) {
+                if (additional is Boolean && !additional) {
                     val names = value.keys()
-                    while (names.hasNext()) if (!properties.has(names.next())) return false
+                    while (names.hasNext()) {
+                        val name = names.next()
+                        if (properties == null || !properties.has(name)) return false
+                    }
                 } else if (additional != null && additional !is Boolean) {
                     return false
                 }
