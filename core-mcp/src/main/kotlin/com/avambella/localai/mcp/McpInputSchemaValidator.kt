@@ -22,8 +22,58 @@ object McpInputSchemaValidator {
         require(schemaJson.length in 1..MAX_SCHEMA_CHARS) { "Invalid MCP input schema size" }
         require(argumentsJson.length <= MAX_ARGUMENT_CHARS) { "MCP tool arguments exceed size limit" }
         val schema = JSONObject(schemaJson)
+        require(isValidSchema(schema, 0)) { "MCP tool supplied an unsupported or malformed input schema" }
         val arguments = JSONObject(argumentsJson)
         require(validateValue(arguments, schema, 0)) { "MCP tool arguments do not match the input schema" }
+    }
+
+    private fun isValidSchema(schema: JSONObject, depth: Int): Boolean {
+        if (depth > MAX_DEPTH) return false
+        val keys = schema.keys()
+        while (keys.hasNext()) if (keys.next() !in supportedKeywords) return false
+
+        if (schema.has("type")) {
+            val type = schema.opt("type")
+            if (type !is String || type !in setOf("object", "array", "string", "number", "integer", "boolean", "null")) return false
+        }
+        if (schema.has("properties")) {
+            val properties = schema.optJSONObject("properties") ?: return false
+            val names = properties.keys()
+            while (names.hasNext()) {
+                val child = properties.optJSONObject(names.next()) ?: return false
+                if (!isValidSchema(child, depth + 1)) return false
+            }
+        }
+        if (schema.has("required")) {
+            val required = schema.optJSONArray("required") ?: return false
+            val seen = HashSet<String>()
+            for (i in 0 until required.length()) {
+                val name = required.opt(i) as? String ?: return false
+                if (name.isBlank() || !seen.add(name)) return false
+            }
+        }
+        if (schema.has("additionalProperties") && schema.opt("additionalProperties") !is Boolean) return false
+        if (schema.has("enum") && schema.optJSONArray("enum") == null) return false
+        if (schema.has("items")) {
+            val items = schema.optJSONObject("items") ?: return false
+            if (!isValidSchema(items, depth + 1)) return false
+        }
+        for (key in listOf("minLength", "maxLength", "minItems", "maxItems")) {
+            if (schema.has(key)) {
+                val value = schema.opt(key) as? Number ?: return false
+                if (value.toDouble() < 0 || value.toDouble() % 1.0 != 0.0) return false
+            }
+        }
+        for (key in listOf("minimum", "maximum")) {
+            if (schema.has(key) && schema.opt(key) !is Number) return false
+        }
+        if (schema.has("minLength") && schema.has("maxLength") &&
+            schema.optInt("minLength") > schema.optInt("maxLength")) return false
+        if (schema.has("minItems") && schema.has("maxItems") &&
+            schema.optInt("minItems") > schema.optInt("maxItems")) return false
+        if (schema.has("minimum") && schema.has("maximum") &&
+            schema.optDouble("minimum") > schema.optDouble("maximum")) return false
+        return true
     }
 
     private fun validateValue(value: Any, schema: JSONObject, depth: Int): Boolean {
