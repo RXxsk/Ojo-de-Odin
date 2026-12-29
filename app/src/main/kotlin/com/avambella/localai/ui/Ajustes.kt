@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import com.avambella.localai.app.agent.McpClientManager
 
 private val SBg = Color(0xFF000000)
 private val SSurface = Color(0xFF0F0F0F)
@@ -70,7 +71,8 @@ fun Ajustes(
     onOpenChat: () -> Unit = {},
     onOpenModels: () -> Unit = {},
     onOpenVoice: () -> Unit = {},
-    initialSheet: String? = null
+    initialSheet: String? = null,
+    mcpManager: McpClientManager? = null
 ) {
     var query by remember { mutableStateOf("") }
     var accent by remember { mutableStateOf(SViolet) }
@@ -102,6 +104,7 @@ fun Ajustes(
     val providerVisible = matches("proveedores api openai anthropic gemini remoto endpoint clave modelos conectar")
     val skillsVisible = matches("skills habilidades skill.md extensiones instrucciones markdown importar agente")
     val permissionsVisible = matches("permisos herramientas seguridad agente autorizacion permitir denegar preguntar acceso")
+    val mcpVisible = matches("mcp servidores herramientas externas protocolo contexto conectar servidor")
     val privacyVisible = matches("privacidad modo sin internet offline red datos conexion guardar historial chats conversaciones cifrar seguridad clave dispositivo telemetria estadisticas rastreo seguimiento")
     val storageVisible = matches("almacenamiento espacio uso gb modelos voz chats gestionar descargados borrar modelo cache limpiar temporal exportar copia respaldo historial")
     val appearanceVisible = matches("apariencia tema amoled negro oscuro pantalla color acento violeta rosa turquesa ambar azul personalizar tamano texto letra fuente grande pequeno animaciones movimiento efectos transiciones")
@@ -170,10 +173,11 @@ fun Ajustes(
                         }
                     }
                 }
-                if (providerVisible || skillsVisible || permissionsVisible) SettingsSection("Inteligencia", SViolet, surface, border) {
+                if (providerVisible || skillsVisible || permissionsVisible || mcpVisible) SettingsSection("Inteligencia", SViolet, surface, border) {
                     if (providerVisible) SettingRow(Icons.Filled.Cloud, SViolet, "Proveedores API", "OpenAI compatible · Anthropic · Gemini", border = border, chevron = true, onClick = { sheet = "providers" })
                     if (skillsVisible) SettingRow(Icons.Filled.Extension, SViolet, "Skills", "Importar y administrar instrucciones SKILL.md", border = border, chevron = true, onClick = { sheet = "skills" })
                     if (permissionsVisible) SettingRow(Icons.Filled.Security, SViolet, "Permisos de herramientas", "Acceso explícito y denegación predeterminada", border = border, chevron = true, onClick = { sheet = "permissions" })
+                    if (mcpVisible) SettingRow(Icons.Filled.Hub, SBlue, "Servidores MCP", "Conectar herramientas y servicios externos", border = border, chevron = true, onClick = { sheet = "mcp" })
                 }
                 if (privacyVisible) SettingsSection("Privacidad", STeal, surface, border) {
                     if (matches("modo sin internet offline red datos conexion")) SettingSwitch(Icons.Filled.WifiOff, STeal, "Modo sin internet", "La app no hace ninguna conexión de red", offline, accent) { offline = it; toast = if (it) "Modo sin internet activado" else "Ojo: la app podrá conectarse a la red" }
@@ -277,6 +281,14 @@ fun Ajustes(
                 "permissions" -> {
                     Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState())) {
                         ToolPermissionManager()
+                    }
+                }
+                "mcp" -> {
+                    val manager = mcpManager
+                    if (manager == null) {
+                        Text("El gestor MCP no está disponible.", color = SGray, modifier = Modifier.padding(20.dp))
+                    } else {
+                        McpServerManager(manager)
                     }
                 }
                 "licenses" -> {
