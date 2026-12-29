@@ -18,10 +18,10 @@ fun OdinRoot() {
     }
 
     when (screen.value) {
-        "settings" -> AjustesIaLocal(
+        "settings" -> Ajustes(
             onOpenChat = { screen.value = "chat" }
         )
-        else -> PantallaIaLocal(
+        else -> Odin(
             onOpenSettings = { screen.value = "settings" }
         )
     }
