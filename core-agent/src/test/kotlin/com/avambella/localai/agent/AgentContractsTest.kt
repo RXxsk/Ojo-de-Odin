@@ -99,7 +99,7 @@ class AgentContractsTest {
 
     @Test
     fun slashParserHandlesWhitespaceAndRejectsInvalidNames() {
-        val parsed = SlashCommandParser.parse("  /models\\tlocal")
+        val parsed = SlashCommandParser.parse("  /models\tlocal")
         assertEquals("models", parsed?.name)
         assertEquals("local", parsed?.arguments)
         assertNull(SlashCommandParser.parse("/"))
