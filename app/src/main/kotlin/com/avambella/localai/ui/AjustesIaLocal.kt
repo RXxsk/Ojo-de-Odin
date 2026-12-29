@@ -127,7 +127,7 @@ fun AjustesIaLocal(
                     .padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 22.dp)
             ) {
                 if (query.isBlank()) {
-                    SettingsStatusCard(accent, selectedModel, temp)
+                    SettingsStatusCard(accent, selectedModel, temp, surface, border, darkTheme)
                     Spacer(Modifier.height(22.dp))
                 }
                 if (modelVisible) SettingsSection("Modelo", SViolet, surface, border) {
@@ -276,8 +276,8 @@ private fun SettingsOrb(accent: Color, size: Int) {
 }
 
 @Composable
-private fun SettingsStatusCard(accent: Color, model: String, temp: Float) {
-    Surface(color = SSurface, shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, SBorder), modifier = Modifier.fillMaxWidth()) {
+private fun SettingsStatusCard(accent: Color, model: String, temp: Float, surface: Color, border: Color, darkTheme: Boolean) {
+    Surface(color = surface, shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, border), modifier = Modifier.fillMaxWidth()) {
         Box {
             Box(Modifier.fillMaxWidth().height(160.dp).background(Brush.radialGradient(listOf(accent.copy(alpha = .22f), Color.Transparent))))
             Column(Modifier.padding(18.dp)) {
@@ -292,9 +292,9 @@ private fun SettingsStatusCard(accent: Color, model: String, temp: Float) {
                     Surface(color = accent, shape = RoundedCornerShape(20.dp)) { Text("Sin conexión necesaria", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    StatusStat("~18 tok/s", "Velocidad de respuesta", Modifier.weight(1f))
-                    StatusStat("5,2 GB", "RAM en uso", Modifier.weight(1f))
-                    StatusStat(fmt(temp, 1), "Temperatura", Modifier.weight(1f))
+                    StatusStat("~18 tok/s", "Velocidad de respuesta", Modifier.weight(1f), border, darkTheme)
+                    StatusStat("5,2 GB", "RAM en uso", Modifier.weight(1f), border, darkTheme)
+                    StatusStat(fmt(temp, 1), "Temperatura", Modifier.weight(1f), border, darkTheme)
                 }
                 Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Shield, null, tint = STeal, modifier = Modifier.size(15.dp)); Spacer(Modifier.width(8.dp))
@@ -306,8 +306,9 @@ private fun SettingsStatusCard(accent: Color, model: String, temp: Float) {
 }
 
 @Composable
-private fun StatusStat(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(modifier.background(Color(0x55000000), RoundedCornerShape(14.dp)).border(1.dp, SBorder, RoundedCornerShape(14.dp)).padding(11.dp)) {
+private fun StatusStat(value: String, label: String, modifier: Modifier = Modifier, border: Color = SBorder, darkTheme: Boolean = false) {
+    val statBackground = if (darkTheme) Color(0x33000000) else Color(0x55000000)
+    Column(modifier.background(statBackground, RoundedCornerShape(14.dp)).border(1.dp, border, RoundedCornerShape(14.dp)).padding(11.dp)) {
         Text(value, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         Text(label, color = SGray, fontSize = 10.5.sp, lineHeight = 13.sp)
     }
