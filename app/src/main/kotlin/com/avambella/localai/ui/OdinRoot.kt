@@ -360,7 +360,7 @@ fun OdinRoot() {
                             val messages = buildNativeChatMessages(historial, skillContext)
                                 .map { ProviderChatMessage(it.role, it.content) }
                                 .toMutableList()
-                            val exposedTools = if (remoteModel.supportsTools) {
+                            val exposedTools = if (remoteModel.supportsTools && provider.protocol == com.avambella.localai.agent.ProviderProtocol.OPENAI_CHAT_COMPLETIONS) {
                                 withContext(Dispatchers.IO) { mcpManager.providerTools() }
                             } else emptyList()
                             var completed = false
