@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.avambella.localai.app.LocalModelRepository
 import com.avambella.localai.bridge.NativeLlama
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -29,7 +31,11 @@ import kotlinx.coroutines.withContext
 fun OdinRoot() {
     val context = LocalContext.current
     val repository = remember(context) { LocalModelRepository(context) }
+    val conversationStore = remember(context) { com.avambella.localai.app.ConversationStore(context) }
     val scope = rememberCoroutineScope()
+    var conversationLoaded by remember { mutableStateOf(false) }
+    var initialMessages by remember { mutableStateOf(emptyList<Mensaje>()) }
+    var saveConversationJob by remember { mutableStateOf<Job?>(null) }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val screen = remember { mutableStateOf("chat") }
     var modelos by remember { mutableStateOf(emptyList<ModeloLocal>()) }
@@ -86,6 +92,18 @@ fun OdinRoot() {
     }
 
     LaunchedEffect(Unit) {
+        val savedMessages = withContext(Dispatchers.IO) { conversationStore.loadMessages() }
+        initialMessages = savedMessages.map { saved ->
+            Mensaje(
+                id = saved.id,
+                rol = if (saved.role == "user") Rol.Usuario else Rol.Ia,
+                texto = saved.text,
+                modeloNombre = saved.modelName,
+                accionIa = AccionIa.Listo
+            )
+        }
+        conversationLoaded = true
+
         val storedModels = repository.findStoredModels()
         val availableModels = storedModels.map { toUiModel(it) }
         for (stored in storedModels) {
@@ -100,6 +118,8 @@ fun OdinRoot() {
         }
     }
 
+    if (!conversationLoaded) return
+
     BackHandler(enabled = screen.value == "settings") {
         screen.value = "chat"
     }
@@ -110,6 +130,23 @@ fun OdinRoot() {
         )
         else -> Odin(
             modelosIniciales = modelos,
+            mensajesIniciales = initialMessages,
+            onMessagesChanged = { changed ->
+                saveConversationJob?.cancel()
+                saveConversationJob = scope.launch {
+                    delay(450)
+                    withContext(Dispatchers.IO) {
+                        conversationStore.replaceMessages(changed.map { message ->
+                            com.avambella.localai.app.ConversationStore.Message(
+                                id = message.id,
+                                role = if (message.rol == Rol.Usuario) "user" else "assistant",
+                                text = message.texto,
+                                modelName = message.modeloNombre
+                            )
+                        })
+                    }
+                }
+            },
             onOpenSettings = { screen.value = "settings" },
             onImportarModelo = {
                 if (!importandoModelo) modelPicker.launch(arrayOf("*/*"))
