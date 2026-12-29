@@ -230,8 +230,10 @@ fun OdinRoot() {
             onSeleccionarModelo = { elegido, onComplete ->
                 val path = elegido.archivoPath
                 if (elegido.remoteProviderId != null) {
-                    val configured = withContext(Dispatchers.IO) { providerRegistry.get(elegido.remoteProviderId) }
-                    onComplete(configured?.enabled == true && configured.models.any { it.id == elegido.remoteModelId })
+                    scope.launch {
+                        val configured = withContext(Dispatchers.IO) { providerRegistry.get(elegido.remoteProviderId) }
+                        onComplete(configured?.enabled == true && configured.models.any { it.id == elegido.remoteModelId })
+                    }
                 } else if (path == null || importandoModelo) {
                     onComplete(false)
                 } else {
