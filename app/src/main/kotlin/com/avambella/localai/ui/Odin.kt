@@ -101,6 +101,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
@@ -116,6 +117,8 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -303,6 +306,8 @@ fun Odin(
     conversacionActivaId: String? = null,
     onCreateConversation: ((String) -> Unit) -> Unit = { created -> created("") },
     onSelectConversation: (String) -> Unit = {},
+    onRenameConversation: (String, String) -> Unit = { _, _ -> },
+    onDeleteConversation: (String) -> Unit = {},
     onRunSlashCommand: (String, ModeloLocal, List<ModeloLocal>) -> String = { _, _, _ -> "El comando no está disponible." },
     onMessagesChanged: (List<Mensaje>) -> Unit = {},
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal, historial: List<Pair<String, String>>, onToken: (String) -> Unit, onComplete: (Boolean) -> Unit) -> Unit = { _, _, _, _, _, onComplete -> onComplete(false) },
@@ -503,6 +508,8 @@ fun Odin(
                         onSelectConversation(id)
                         alcance.launch { estadoCajon.close() }
                     },
+                    onRenombrarChat = onRenameConversation,
+                    onEliminarChat = onDeleteConversation,
                     onOpenSettings = { alcance.launch { estadoCajon.close() }; onOpenSettings() }
                 )
             }
@@ -1506,9 +1513,14 @@ private fun CajonHistorial(
     conversacionActivaId: String?,
     onNuevoChat: () -> Unit,
     onElegirChat: (String) -> Unit,
+    onRenombrarChat: (String, String) -> Unit = { _, _ -> },
+    onEliminarChat: (String) -> Unit = {},
     onOpenSettings: () -> Unit = {}
 ) {
     var busqueda by remember { mutableStateOf("") }
+    var renombrando by remember { mutableStateOf<ConversationStore.Conversation?>(null) }
+    var nuevoTitulo by remember { mutableStateOf("") }
+    var eliminando by remember { mutableStateOf<ConversationStore.Conversation?>(null) }
     val filtradas = remember(conversaciones, busqueda) {
         conversaciones.filter { it.title.contains(busqueda.trim(), ignoreCase = true) }
     }
@@ -1565,25 +1577,35 @@ private fun CajonHistorial(
                     filtradas.forEach { item ->
                         val selected = item.id == conversacionActivaId
                         Surface(
-                            onClick = { onElegirChat(item.id) },
                             shape = RoundedCornerShape(12.dp),
                             color = if (selected) Color(0xFF202020) else Color.Transparent,
                             modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp)
                         ) {
-                            Column(Modifier.padding(horizontal = 11.dp, vertical = 11.dp)) {
-                                Text(
-                                    item.title,
-                                    fontSize = 13.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    "${item.messageCount} mensajes",
-                                    fontSize = 10.5.sp,
-                                    color = Gris,
-                                    modifier = Modifier.padding(top = 3.dp)
-                                )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clickable { onElegirChat(item.id) }.padding(start = 11.dp, end = 3.dp, top = 7.dp, bottom = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                                    Text(
+                                        item.title,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        "${item.messageCount} mensajes",
+                                        fontSize = 10.5.sp,
+                                        color = Gris,
+                                        modifier = Modifier.padding(top = 3.dp)
+                                    )
+                                }
+                                IconButton(onClick = { nuevoTitulo = item.title; renombrando = item }) {
+                                    Icon(Icons.Filled.Edit, contentDescription = "Renombrar chat", tint = Gris, modifier = Modifier.size(17.dp))
+                                }
+                                IconButton(onClick = { eliminando = item }) {
+                                    Icon(Icons.Filled.DeleteOutline, contentDescription = "Eliminar chat", tint = Color(0xFFFF5C5C), modifier = Modifier.size(17.dp))
+                                }
                             }
                         }
                     }
@@ -1591,6 +1613,48 @@ private fun CajonHistorial(
             }
             HorizontalDivider(color = Borde)
             Spacer(Modifier.height(12.dp))
+            renombrando?.let { item ->
+                AlertDialog(
+                    onDismissRequest = { renombrando = null },
+                    title = { Text("Renombrar conversación") },
+                    text = {
+                        OutlinedTextField(
+                            value = nuevoTitulo,
+                            onValueChange = { nuevoTitulo = it.take(72) },
+                            singleLine = true,
+                            label = { Text("Nombre") }
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = nuevoTitulo.isNotBlank(),
+                            onClick = {
+                                onRenombrarChat(item.id, nuevoTitulo.trim())
+                                renombrando = null
+                            }
+                        ) { Text("Guardar") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { renombrando = null }) { Text("Cancelar") }
+                    }
+                )
+            }
+            eliminando?.let { item ->
+                AlertDialog(
+                    onDismissRequest = { eliminando = null },
+                    title = { Text("Eliminar conversación") },
+                    text = { Text("Se eliminarán «${item.title}» y todos sus mensajes. Esta acción no se puede deshacer.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            onEliminarChat(item.id)
+                            eliminando = null
+                        }) { Text("Eliminar", color = Color(0xFFFF5C5C)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { eliminando = null }) { Text("Cancelar") }
+                    }
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(acento))
                 Spacer(Modifier.width(9.dp))
