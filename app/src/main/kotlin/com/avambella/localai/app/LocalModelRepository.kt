@@ -96,6 +96,10 @@ class LocalModelRepository(context: Context) {
         onProgress: (Float) -> Unit
     ): StoredModel = withContext(Dispatchers.IO) {
         require(fileName.endsWith(".gguf", ignoreCase = true)) { "Nombre GGUF no válido" }
+        val sourceUrl = URL(url)
+        require(sourceUrl.protocol == "https" && sourceUrl.host == "huggingface.co") {
+            "La descarga solo se permite desde el repositorio oficial de Hugging Face"
+        }
         modelsDirectory.mkdirs()
         require(modelsDirectory.usableSpace > expectedBytes + 64L * 1024L * 1024L) { "No hay espacio libre suficiente para descargar este modelo" }
         val id = UUID.randomUUID().toString()
