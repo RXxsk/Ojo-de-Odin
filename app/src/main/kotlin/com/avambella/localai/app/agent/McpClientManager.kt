@@ -157,8 +157,15 @@ class McpClientManager(context: Context) {
         )
     }
 
-    private fun providerToolName(serverId: String, toolName: String): String =
-        ("mcp_" + serverId + "_" + toolName).replace(Regex("[^a-zA-Z0-9_-]"), "_").take(64)
+    private fun providerToolName(serverId: String, toolName: String): String {
+        val raw = "mcp_${serverId}_${toolName}"
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(raw.toByteArray(Charsets.UTF_8))
+            .take(6)
+            .joinToString("") { "%02x".format(it) }
+        val readable = raw.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(51)
+        return "${readable}_${digest}"
+    }
 
     fun setToolPermission(toolId: String, effect: PermissionEffect) {
         require(toolId.startsWith("mcp:") && toolId.substringBefore('/').removePrefix("mcp:").isNotBlank()) {
