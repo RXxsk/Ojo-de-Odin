@@ -211,6 +211,23 @@ fun OdinRoot() {
                     conversations = withContext(Dispatchers.IO) { conversationStore.listConversations() }
                 }
             },
+            onRenameConversation = { id, title ->
+                scope.launch {
+                    withContext(Dispatchers.IO) { conversationStore.renameConversation(id, title) }
+                    conversations = withContext(Dispatchers.IO) { conversationStore.listConversations() }
+                }
+            },
+            onDeleteConversation = { id ->
+                scope.launch {
+                    withContext(Dispatchers.IO) { conversationStore.deleteConversation(id) }
+                    if (activeConversationId == id) {
+                        val replacementId = withContext(Dispatchers.IO) { conversationStore.createConversation() }
+                        activeConversationId = replacementId
+                        initialMessages = emptyList()
+                    }
+                    conversations = withContext(Dispatchers.IO) { conversationStore.listConversations() }
+                }
+            },
             onRunSlashCommand = { raw, activeModel, availableModels ->
                 val command = NativeCore.parseSlashCommand(raw)
                 when {
