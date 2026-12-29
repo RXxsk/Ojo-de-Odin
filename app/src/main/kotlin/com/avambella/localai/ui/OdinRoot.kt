@@ -244,7 +244,7 @@ private fun formatModelSize(bytes: Long): String {
 private fun buildNativeChatMessages(
     history: List<Pair<String, String>>
 ): List<NativeLlama.ChatMessage> {
-    val maxCharacters = 2_800
+    val maxCharacters = 1_600
     val selected = history.asReversed().take(16).asReversed()
     val bounded = mutableListOf<Pair<String, String>>()
     var used = 0
