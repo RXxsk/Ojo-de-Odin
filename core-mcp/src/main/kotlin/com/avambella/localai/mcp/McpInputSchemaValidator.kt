@@ -15,7 +15,7 @@ object McpInputSchemaValidator {
     private val supportedKeywords = setOf(
         "type", "properties", "required", "additionalProperties", "enum",
         "minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems",
-        "items", "description", "title", "$schema"
+        "items", "description", "title", "\$schema"
     )
 
     fun validate(schemaJson: String, argumentsJson: String) {
