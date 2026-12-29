@@ -4,6 +4,7 @@ import android.content.Context
 import com.avambella.localai.agent.ToolDispatcher
 import com.avambella.localai.agent.ToolExecutionResult
 import com.avambella.localai.agent.ToolPermissionStore
+import com.avambella.localai.agent.PermissionEffect
 import com.avambella.localai.mcp.HttpMcpTransport
 import com.avambella.localai.mcp.McpClientInfo
 import com.avambella.localai.mcp.McpConnectionState
@@ -82,6 +83,18 @@ class McpClientManager(context: Context) {
 
     fun availableToolIds(serverId: String): List<String> =
         connectedToolIds[serverId].orEmpty()
+
+    fun setToolPermission(toolId: String, effect: PermissionEffect) {
+        require(toolId.startsWith("mcp:") && toolId.substringBefore('/').removePrefix("mcp:").isNotBlank()) {
+            "Invalid MCP tool identifier"
+        }
+        require(sessions.containsKey(toolId.substringBefore('/').removePrefix("mcp:"))) {
+            "Connect the MCP server before changing its tool permissions"
+        }
+        permissionStore.set(toolId, effect)
+    }
+
+    fun getToolPermission(toolId: String): PermissionEffect = permissionStore.get(toolId)
 
     suspend fun execute(toolId: String, argumentsJson: String): ToolExecutionResult {
         val serverId = toolId.substringBefore('/', missingDelimiterValue = "")
