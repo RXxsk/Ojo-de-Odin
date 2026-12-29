@@ -1,0 +1,17 @@
+<resources>
+    <style name="Theme.OjoDeOdin" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#FFFFFF</item>
+        <item name="android:windowBackground">@color/odin_black</item>
+        <item name="android:navigationBarColor">@color/odin_black</item>
+        <item name="android:statusBarColor">@color/odin_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+    <style name="Theme.OjoDeOdin.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/odin_black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/odin_splash_animated</item>
+        <item name="windowSplashScreenAnimationDuration">3000</item>
+        <item name="postSplashScreenTheme">@style/Theme.OjoDeOdin</item>
+    </style>
+</resources>
