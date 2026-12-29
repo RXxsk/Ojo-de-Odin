@@ -46,6 +46,32 @@ class McpContractsTest {
         }
     }
 
+
+    @Test
+    fun endpointPolicyAcceptsHttpsAndLoopbackHttpIncludingIpv6() {
+        McpEndpointPolicy.validate("https://mcp.example.com/v1")
+        McpEndpointPolicy.validate("http://localhost:8080/mcp")
+        McpEndpointPolicy.validate("http://127.0.0.1:8080/mcp")
+        McpEndpointPolicy.validate("http://[::1]:8080/mcp")
+    }
+
+    @Test
+    fun endpointPolicyRejectsRemoteHttpCredentialsAndUrlDecorations() {
+        val invalid = listOf(
+            "http://mcp.example.com/v1",
+            "https://user:secret@mcp.example.com/v1",
+            "https://mcp.example.com/v1?token=secret",
+            "https://mcp.example.com/v1#fragment",
+            "https://mcp.example.com:70000/v1",
+            " https://mcp.example.com/v1"
+        )
+        invalid.forEach { endpoint ->
+            assertThrows(IllegalArgumentException::class.java) {
+                McpEndpointPolicy.validate(endpoint)
+            }
+        }
+    }
+
     @Test
     fun defaultConnectionStateIsExplicitlyDisconnected() {
         assertEquals(McpConnectionState.DISCONNECTED, McpConnectionState.values().first())
