@@ -53,6 +53,7 @@ fun OdinRoot() {
     var saveConversationJob by remember { mutableStateOf<Job?>(null) }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val screen = remember { mutableStateOf("chat") }
+    var settingsInitialSheet by remember { mutableStateOf<String?>(null) }
     var modelos by remember { mutableStateOf(emptyList<ModeloLocal>()) }
     var importandoModelo by remember { mutableStateOf(false) }
     var remoteGenerationJob by remember { mutableStateOf<Job?>(null) }
@@ -171,7 +172,9 @@ fun OdinRoot() {
 
     when (screen.value) {
         "settings" -> Ajustes(
+            initialSheet = settingsInitialSheet,
             onOpenChat = {
+                settingsInitialSheet = null
                 refreshRemoteModels()
                 screen.value = "chat"
             }
@@ -249,7 +252,8 @@ fun OdinRoot() {
                     }
                 }
             },
-            onOpenSettings = { screen.value = "settings" },
+            onOpenSettings = { settingsInitialSheet = null; screen.value = "settings" },
+            onManageProviders = { settingsInitialSheet = "providers"; screen.value = "settings" },
             onImportarModelo = {
                 if (!importandoModelo) modelPicker.launch(arrayOf("*/*"))
             },
