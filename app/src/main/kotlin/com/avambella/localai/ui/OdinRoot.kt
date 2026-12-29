@@ -24,6 +24,7 @@ import com.avambella.localai.agent.ProviderChatMessage
 import com.avambella.localai.agent.ProviderClientRouter
 import com.avambella.localai.agent.ProviderRegistry
 import com.avambella.localai.agent.RemoteProviderClient
+import com.avambella.localai.agent.SkillRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -40,6 +41,7 @@ fun OdinRoot() {
     val repository = remember(context) { LocalModelRepository(context) }
     val conversationStore = remember(context) { com.avambella.localai.app.ConversationStore(context) }
     val providerRegistry = remember(context) { ProviderRegistry(context) }
+    val skillRepository = remember(context) { SkillRepository(context) }
     val credentialVault = remember(context) { AndroidCredentialVault(context) }
     val providerRouter = remember(context) { ProviderClientRouter(OpenAiCompatibleClient(credentialVault), RemoteProviderClient(credentialVault)) }
     val scope = rememberCoroutineScope()
@@ -298,13 +300,22 @@ fun OdinRoot() {
                             }
                             val remoteModel = provider.models.firstOrNull { it.id == selectedModel.remoteModelId }
                                 ?: throw IllegalStateException("El modelo remoto ya no existe.")
-                            val messages = historial.mapNotNull { (role, content) ->
-                                val normalizedRole = when (role) {
-                                    "Usuario" -> "user"
-                                    "Odín" -> "assistant"
-                                    else -> null
+                            val skillContext = withContext(Dispatchers.IO) { buildSkillContext(skillRepository) }
+                            val messages = buildList {
+                                add(ProviderChatMessage(
+                                    "system",
+                                    "Eres Odín, un asistente útil, preciso y seguro. Responde en español salvo que el usuario solicite otro idioma." +
+                if (skillContext.isBlank()) "" else "\\n\\nSkills activas:\\n" + skillContext +
+                                        if (skillContext.isBlank()) "" else "\n\nSkills activas:\n" + skillContext
+                                ))
+                                historial.forEach { (role, content) ->
+                                    val normalizedRole = when (role) {
+                                        "Usuario" -> "user"
+                                        "Odín" -> "assistant"
+                                        else -> null
+                                    }
+                                    if (normalizedRole != null) add(ProviderChatMessage(normalizedRole, content))
                                 }
-                                normalizedRole?.let { ProviderChatMessage(it, content) }
                             }
                             val completion = providerRouter.complete(
                                 provider = provider,
@@ -322,7 +333,8 @@ fun OdinRoot() {
                 } else {
                     scope.launch(Dispatchers.IO) {
                         DeviceMonitor.beginGeneration()
-                        val messages = buildNativeChatMessages(historial)
+                        val skillContext = buildSkillContext(skillRepository)
+                        val messages = buildNativeChatMessages(historial, skillContext)
                         val success = try {
                             NativeLlama.generate(messages = messages, maxTokens = 192) { fragment ->
                                 DeviceMonitor.recordGeneratedToken()
@@ -356,8 +368,21 @@ private fun formatModelSize(bytes: Long): String {
  * Builds a bounded sequence of genuine chat roles for llama.cpp's GGUF template.
  * The POCO C65 profile keeps the latest turns and caps text size before tokenization.
  */
+private fun buildSkillContext(repository: SkillRepository): String =
+    repository.listSkills()
+        .asSequence()
+        .filter { it.enabled }
+        .take(8)
+        .mapNotNull { skill ->
+            repository.readInstructions(skill.id)?.takeIf { it.isNotBlank() }
+                ?.let { "## " + skill.name + "\\n" + it }
+        }
+        .joinToString("\\n\\n")
+        .take(1_800)
+
 private fun buildNativeChatMessages(
-    history: List<Pair<String, String>>
+    history: List<Pair<String, String>>,
+    skillContext: String = ""
 ): List<NativeLlama.ChatMessage> {
     val maxCharacters = 1_600
     val selected = history.asReversed().take(16).asReversed()
