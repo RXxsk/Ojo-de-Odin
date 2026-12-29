@@ -17,7 +17,7 @@ class AgentContractsTest {
     fun rejectsOrdinaryTextAndMalformedCommands() {
         assertNull(SlashCommandParser.parse("hello"))
         assertNull(SlashCommandParser.parse("//models"))
-        assertNull(SlashCommandParser.parse("/bad command/"))
+        assertNull(SlashCommandParser.parse("/bad?command"))
     }
 
     @Test
