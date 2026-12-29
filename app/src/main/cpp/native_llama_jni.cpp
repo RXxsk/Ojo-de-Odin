@@ -301,7 +301,13 @@ Java_com_avambella_localai_bridge_NativeLlama_nativeGenerate(
         llama_batch_ext_free(batch);
         return JNI_FALSE;
     }
-    llama_sampler_chain_add(sampler, llama_sampler_init_greedy());
+    llama_sampler *greedy = llama_sampler_init_greedy();
+    if (greedy == nullptr) {
+        llama_sampler_free(sampler);
+        llama_batch_ext_free(batch);
+        return JNI_FALSE;
+    }
+    llama_sampler_chain_add(sampler, greedy);
 
     bool success = true;
     const int32_t batch_capacity = static_cast<int32_t>(llama_n_batch(g_context));
