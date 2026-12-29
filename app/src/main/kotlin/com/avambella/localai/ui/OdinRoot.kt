@@ -219,6 +219,10 @@ fun OdinRoot() {
             },
             onDeleteConversation = { id ->
                 scope.launch {
+                    if (activeConversationId == id) {
+                        saveConversationJob?.cancel()
+                        saveConversationJob = null
+                    }
                     withContext(Dispatchers.IO) { conversationStore.deleteConversation(id) }
                     if (activeConversationId == id) {
                         val replacementId = withContext(Dispatchers.IO) { conversationStore.createConversation() }
