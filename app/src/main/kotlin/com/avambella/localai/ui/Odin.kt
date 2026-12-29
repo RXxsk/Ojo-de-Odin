@@ -387,9 +387,18 @@ fun Odin(
             val limpio = textoBruto.trim()
             if (limpio.isEmpty() && adjuntos.isEmpty()) return
             if (limpio.startsWith("/") && adjuntos.isEmpty()) {
-                detenerGeneracion()
+                onCancelarGeneracion()
+                trabajoGeneracion?.cancel()
+                trabajoGeneracion = null
+                generando = false
                 when (val result = onRunSlashCommand(limpio, modelo, modelos)) {
-                    "__ODIN_NEW_CHAT__" -> { nuevoChat(); return }
+                    "__ODIN_NEW_CHAT__" -> {
+                        adjuntos = emptyList()
+                        texto = ""
+                        onCreateConversation { mensajes = emptyList() }
+                        alcance.launch { estadoCajon.close() }
+                        return
+                    }
                     "__ODIN_CLEAR_CHAT__" -> {
                         mensajes = emptyList()
                         texto = ""
