@@ -105,6 +105,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DrawerValue
@@ -379,7 +380,7 @@ fun PantallaIaLocal(
                             verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
                             items(mensajes, key = { it.id }) { mensaje ->
-                                BurbujaMensaje(mensaje = mensaje, acento = acento)
+                                BurbujaMensaje(mensaje = mensaje, acento = acento, onLeerRespuesta = onLeerRespuesta)
                             }
                             if (generando && mensajes.lastOrNull()?.rol == Rol.Usuario) {
                                 item { IndicadorPensando(acento = acento) }
@@ -675,7 +676,7 @@ private fun Orbe(acento: Color) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun BurbujaMensaje(mensaje: Mensaje, acento: Color) {
+private fun BurbujaMensaje(mensaje: Mensaje, acento: Color, onLeerRespuesta: (String) -> Unit) {
     val portapapeles = LocalClipboardManager.current
     if (mensaje.rol == Rol.Usuario) {
         Column(
@@ -723,7 +724,10 @@ private fun BurbujaMensaje(mensaje: Mensaje, acento: Color) {
                     ) {
                         Icon(Icons.Filled.ContentCopy, contentDescription = "Copiar", tint = Gris, modifier = Modifier.size(17.dp))
                     }
-                    IconButton(onClick = { /* TODO: regenerar con tu motor */ }, modifier = Modifier.size(34.dp)) {
+                    IconButton(onClick = { onLeerRespuesta(mensaje.texto) }, modifier = Modifier.size(34.dp)) {
+                        Icon(Icons.Filled.VolumeUp, contentDescription = "Leer respuesta con Dora", tint = Gris, modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(onClick = { /* La regeneración requiere un motor de IA conectado. */ }, modifier = Modifier.size(34.dp)) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Regenerar", tint = Gris, modifier = Modifier.size(18.dp))
                     }
                 }
