@@ -1,10 +1,10 @@
 # Diseño de la interfaz
 
-Esta carpeta está reservada para el diseño HTML/CSS/JavaScript de la pantalla de Ojo de Odín.
+Esta carpeta conserva los diseños HTML/CSS/JavaScript de Ojo de Odín. `Home.html` es la referencia vigente del chat y `Ajustes de IA local.html` la de configuración.
 
 ## Cómo compartir el diseño
 
-1. Sube aquí el archivo HTML principal (por ejemplo, `index.html`).
+1. Sube aquí el archivo HTML principal (por ejemplo, `Home.html`).
 2. Incluye en esta carpeta los CSS, JavaScript, imágenes, fuentes e iconos que utilice.
 3. Conserva las rutas relativas entre archivos para que el diseño pueda reproducirse.
 
