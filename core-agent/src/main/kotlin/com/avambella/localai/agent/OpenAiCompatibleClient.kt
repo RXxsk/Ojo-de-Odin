@@ -170,7 +170,7 @@ class OpenAiCompatibleClient(
                     throw ProviderRequestException("Provider returned an invalid tool call")
                 }
             }
-            val text = message.optString("content").takeIf { it.isNotBlank() }.orEmpty()
+            val text = if (message.isNull("content")) "" else message.optString("content").takeIf { it.isNotBlank() }.orEmpty()
             if (text.isBlank() && calls.isEmpty()) throw ProviderRequestException("Provider returned neither text nor tool calls")
             val usage = json.optJSONObject("usage")
             ProviderCompletion(
