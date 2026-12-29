@@ -72,6 +72,19 @@ class McpContractsTest {
         }
     }
 
+
+    @Test
+    fun permissionIdsStayWithinStoreLimitAndRemainDistinct() {
+        val server = "s".repeat(64)
+        val first = McpToolIdentity.permissionId(server, "tool_" + "a".repeat(120))
+        val second = McpToolIdentity.permissionId(server, "tool_" + "b".repeat(120))
+        assertEquals(true, first.length <= 128)
+        assertEquals(true, first.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$")))
+        assertEquals(true, second.length <= 128)
+        org.junit.Assert.assertNotEquals(first, second)
+        assertEquals(first, McpToolIdentity.permissionId(server, "tool_" + "a".repeat(120)))
+    }
+
     @Test
     fun defaultConnectionStateIsExplicitlyDisconnected() {
         assertEquals(McpConnectionState.DISCONNECTED, McpConnectionState.values().first())
