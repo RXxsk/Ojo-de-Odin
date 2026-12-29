@@ -47,6 +47,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import android.graphics.Bitmap
@@ -1443,9 +1444,33 @@ private fun SvgAssetImage(
     )
     val rotation by motion.animateFloat(
         initialValue = 0f,
-        targetValue = if (rotate) 360f else 0f,
-        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing), RepeatMode.Restart),
+        targetValue = if (rotate) 180f else 0f,
+        animationSpec = if (rotate) {
+            infiniteRepeatable(
+                keyframes {
+                    durationMillis = 3000
+                    180f at 1650
+                    180f at 3000
+                },
+                RepeatMode.Restart
+            )
+        } else infiniteRepeatable(tween(1), RepeatMode.Restart),
         label = "svg-rotation"
+    )
+    val blink by motion.animateFloat(
+        initialValue = 1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            keyframes {
+                durationMillis = 3000
+                1f at 2040
+                0.06f at 2280
+                1f at 2520
+                1f at 3000
+            },
+            RepeatMode.Restart
+        ),
+        label = "svg-blink"
     )
     if (bitmap != null) {
         Image(
@@ -1453,9 +1478,9 @@ private fun SvgAssetImage(
             contentDescription = contentDescription,
             contentScale = androidx.compose.ui.layout.ContentScale.Fit,
             modifier = modifier.graphicsLayer {
-                scaleX = pulse
-                scaleY = pulse
-                translationY = floatY.dp.toPx()
+                scaleX = if (rotate) 1f else pulse
+                scaleY = if (rotate) blink else pulse
+                translationY = if (rotate) 0f else floatY.dp.toPx()
                 rotationZ = rotation
             }
         )
