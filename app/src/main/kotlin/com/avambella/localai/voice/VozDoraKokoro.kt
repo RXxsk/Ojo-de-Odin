@@ -69,7 +69,6 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import com.google.mediapipe.tasks.audio.texttospeech.SynthesisOptions
 import com.google.mediapipe.tasks.audio.texttospeech.TextToSpeech
 import com.google.mediapipe.tasks.audio.texttospeech.TextToSpeechOptions
 import com.google.mediapipe.tasks.core.BaseOptions
@@ -235,10 +234,7 @@ class VozDoraKokoro private constructor(
         mutex.withLock {
             reproductor.iniciar(FRECUENCIA_MUESTREO)
             try {
-                tts.synthesizeStream(
-                    limpio,
-                    SynthesisOptions(voiceId = VOZ_ID)
-                ).collect { trozo ->
+                tts.synthesizeStream(limpio).collect { trozo ->
                     reproductor.escribir(trozo.samples)
                 }
                 reproductor.esperarFin()
@@ -255,8 +251,7 @@ class VozDoraKokoro private constructor(
     /** Sintetiza sin reproducir, por si quieres guardar el audio o enviarlo. */
     suspend fun sintetizar(texto: String): FloatArray {
         val resultado = tts.synthesizeAsync(
-            limpiarTextoParaVoz(texto),
-            SynthesisOptions(voiceId = VOZ_ID)
+            limpiarTextoParaVoz(texto)
         )
         return resultado.samples // PCM mono float32 a 24 kHz, en [-1, 1]
     }
