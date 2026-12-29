@@ -120,6 +120,43 @@ class McpClientManager(context: Context) {
         return execute("mcp:$serverId/${tool.name}", argumentsJson)
     }
 
+    /**
+     * Executes an exposed tool. ASK prompts for this invocation only; approval is never
+     * persisted as ALLOW, and the dispatcher rechecks the registered descriptor and limits.
+     */
+    suspend fun executeProviderToolWithApproval(
+        providerName: String,
+        argumentsJson: String,
+        requestApproval: suspend (toolId: String, description: String, arguments: String) -> Boolean
+    ): ToolExecutionResult {
+        if (!providerName.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$")) ||
+            providerTools().none { it.name == providerName }) {
+            return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
+        }
+        val match = connectedTools.entries.asSequence()
+            .filter { sessions[it.key]?.state == McpConnectionState.READY }
+            .flatMap { (serverId, tools) -> tools.asSequence().map { serverId to it } }
+            .firstOrNull { (serverId, tool) -> providerToolName(serverId, tool.name) == providerName }
+            ?: return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
+        val (serverId, tool) = match
+        val toolId = "mcp:$serverId/${tool.name}"
+        val current = execute(toolId, argumentsJson)
+        if (current !is ToolExecutionResult.Rejected ||
+            current.reason != com.avambella.localai.agent.ToolRejection.APPROVAL_REQUIRED) return current
+
+        if (!requestApproval(toolId, tool.description, argumentsJson)) {
+            return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.PERMISSION_DENIED)
+        }
+        val dispatcher = dispatchers[serverId]
+            ?: return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
+        // One-shot ALLOW exists only in this call; persistent ASK/DENY remains unchanged.
+        return dispatcher.execute(
+            toolId,
+            argumentsJson,
+            ToolPermissionPolicy(listOf(ToolPermission(toolId, PermissionEffect.ALLOW)))
+        )
+    }
+
     private fun providerToolName(serverId: String, toolName: String): String =
         ("mcp_" + serverId + "_" + toolName).replace(Regex("[^a-zA-Z0-9_-]"), "_").take(64)
 
