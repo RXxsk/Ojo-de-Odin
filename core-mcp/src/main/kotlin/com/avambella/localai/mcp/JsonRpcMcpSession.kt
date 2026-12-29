@@ -135,8 +135,9 @@ class JsonRpcMcpSession(
         McpToolCallResult(blocks, result.optBoolean("isError", false))
     }
 
-    override suspend fun close() {
-        if (currentState == McpConnectionState.DISCONNECTED) return
+    override suspend fun close() = requestMutex.withLock {
+        if (currentState == McpConnectionState.DISCONNECTED) return@withLock
+        // Wait for an in-flight JSON-RPC exchange to finish before closing its transport.
         currentState = McpConnectionState.CLOSING
         try {
             transport.close()
