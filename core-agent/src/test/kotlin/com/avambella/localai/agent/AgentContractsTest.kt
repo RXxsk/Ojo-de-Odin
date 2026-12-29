@@ -60,6 +60,54 @@ class AgentContractsTest {
     }
 
     @Test
+    fun parsesCrLfSkillManifestAndQuotedScalars() {
+        val source = "---\\r\\nname: \"Research Helper\"\\r\\ndescription: 'Summarizes trusted sources'\\r\\n---\\r\\nCompare claims and cite uncertainty."
+            .replace("\\r", "\r")
+            .replace("\\n", "\n")
+        val parsed = SkillManifestParser.parse("research-helper", source)
+        assertEquals("Research Helper", parsed.name)
+        assertEquals("Summarizes trusted sources", parsed.description)
+        assertEquals("Compare claims and cite uncertainty.", parsed.instructions)
+    }
+
+    @Test
+    fun rejectsDuplicateSkillMetadataAndEmptyInstructions() {
+        val duplicate = "---\\nname: One\\nname: Two\\ndescription: Example\\n---\\nBody"
+            .replace("\\n", "\n")
+        assertThrows(IllegalArgumentException::class.java) {
+            SkillManifestParser.parse("duplicate", duplicate)
+        }
+        val emptyBody = "---\\nname: Empty\\ndescription: No instructions\\n---\\n"
+            .replace("\\n", "\n")
+        assertThrows(IllegalArgumentException::class.java) {
+            SkillManifestParser.parse("empty", emptyBody)
+        }
+    }
+
+    @Test
+    fun rejectsOversizedSkillAndInvalidSkillIdentifiers() {
+        val source = "---\\nname: Large\\ndescription: Too large\\n---\\n" +
+            "x".repeat(SkillManifestParser.MAX_FILE_CHARS)
+        assertThrows(IllegalArgumentException::class.java) {
+            SkillManifestParser.parse("large", source)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            SkillManifestParser.parse("../escape", "---\\nname: Bad\\ndescription: Invalid id\\n---\\nBody"
+                .replace("\\n", "\n"))
+        }
+    }
+
+    @Test
+    fun slashParserHandlesWhitespaceAndRejectsInvalidNames() {
+        val parsed = SlashCommandParser.parse("  /models\\tlocal")
+        assertEquals("models", parsed?.name)
+        assertEquals("local", parsed?.arguments)
+        assertNull(SlashCommandParser.parse("/"))
+        assertNull(SlashCommandParser.parse("/UpperCase"))
+        assertNull(SlashCommandParser.parse("/bad?name"))
+    }
+
+    @Test
     fun rejectsUnknownSkillMetadata() {
         val source = "---\\nname: Unsafe\\ndescription: Example\\nexecute: true\\n---\\nDo something."
             .replace("\\n", "\n")
