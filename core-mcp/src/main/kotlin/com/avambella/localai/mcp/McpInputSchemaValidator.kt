@@ -46,26 +46,42 @@ object McpInputSchemaValidator {
         }
         if (schema.has("required")) {
             val required = schema.optJSONArray("required") ?: return false
+            val properties = schema.optJSONObject("properties") ?: return false
             val seen = HashSet<String>()
             for (i in 0 until required.length()) {
                 val name = required.opt(i) as? String ?: return false
-                if (name.isBlank() || !seen.add(name)) return false
+                if (name.isBlank() || !seen.add(name) || !properties.has(name)) return false
             }
         }
         if (schema.has("additionalProperties") && schema.opt("additionalProperties") !is Boolean) return false
-        if (schema.has("enum") && schema.optJSONArray("enum") == null) return false
+        if (schema.has("enum")) {
+            val values = schema.optJSONArray("enum") ?: return false
+            if (values.length() == 0) return false
+        }
         if (schema.has("items")) {
             val items = schema.optJSONObject("items") ?: return false
             if (!isValidSchema(items, depth + 1)) return false
         }
+        val stringConstraints = listOf("minLength", "maxLength")
+        val arrayConstraints = listOf("minItems", "maxItems", "items")
+        val numberConstraints = listOf("minimum", "maximum")
+        if (stringConstraints.any(schema::has) && schema.optString("type") != "string") return false
+        if (arrayConstraints.any(schema::has) && schema.optString("type") != "array") return false
+        if (numberConstraints.any(schema::has) &&
+            schema.optString("type") !in setOf("number", "integer")) return false
         for (key in listOf("minLength", "maxLength", "minItems", "maxItems")) {
             if (schema.has(key)) {
                 val value = schema.opt(key) as? Number ?: return false
-                if (value.toDouble() < 0 || value.toDouble() % 1.0 != 0.0) return false
+                val numeric = value.toDouble()
+                if (!numeric.isFinite() || numeric < 0 || numeric % 1.0 != 0.0 ||
+                    numeric > Int.MAX_VALUE) return false
             }
         }
-        for (key in listOf("minimum", "maximum")) {
-            if (schema.has(key) && schema.opt(key) !is Number) return false
+        for (key in numberConstraints) {
+            if (schema.has(key)) {
+                val value = (schema.opt(key) as? Number)?.toDouble() ?: return false
+                if (!value.isFinite()) return false
+            }
         }
         if (schema.has("minLength") && schema.has("maxLength") &&
             schema.optInt("minLength") > schema.optInt("maxLength")) return false
