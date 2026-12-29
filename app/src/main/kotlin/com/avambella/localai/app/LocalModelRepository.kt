@@ -5,6 +5,10 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import java.net.HttpURLConnection
+import java.net.URL
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -81,6 +85,74 @@ class LocalModelRepository(context: Context) {
             temporary.delete()
             destination.delete()
             throw error
+        }
+    }
+
+
+    suspend fun downloadGguf(
+        url: String,
+        fileName: String,
+        onProgress: (Float) -> Unit
+    ): StoredModel = withContext(Dispatchers.IO) {
+        require(fileName.endsWith(".gguf", ignoreCase = true)) { "Nombre GGUF no válido" }
+        modelsDirectory.mkdirs()
+        val id = UUID.randomUUID().toString()
+        val destination = File(modelsDirectory, "${id}_${fileName}")
+        val temporary = File(modelsDirectory, "${id}.download")
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20_000
+            readTimeout = 30_000
+            instanceFollowRedirects = true
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "Ojo-de-Odin-Android/1.0")
+            setRequestProperty("Accept-Encoding", "identity")
+        }
+        try {
+            connection.connect()
+            check(connection.responseCode in 200..299) { "El servidor rechazó la descarga (HTTP ${connection.responseCode})" }
+            val expected = connection.contentLengthLong
+            require(expected <= MAX_MODEL_BYTES) { "El modelo supera el límite de 2 GB" }
+            var copied = 0L
+            connection.inputStream.use { input ->
+                FileOutputStream(temporary).use { output ->
+                    val header = ByteArray(4)
+                    var headerCount = 0
+                    while (headerCount < 4) {
+                        val count = input.read(header, headerCount, 4 - headerCount)
+                        if (count < 0) break
+                        headerCount += count
+                    }
+                    require(headerCount == 4 && String(header, Charsets.US_ASCII) == "GGUF") { "La descarga no contiene un archivo GGUF válido" }
+                    output.write(header)
+                    copied = 4L
+                    val buffer = ByteArray(256 * 1024)
+                    var lastReported = 0L
+                    while (true) {
+                        currentCoroutineContext().ensureActive()
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        copied += count
+                        require(copied <= MAX_MODEL_BYTES) { "El modelo supera el límite de 2 GB" }
+                        output.write(buffer, 0, count)
+                        if (copied - lastReported >= 1024L * 1024L) {
+                            lastReported = copied
+                            val progress = if (expected > 0L) (copied.toFloat() / expected).coerceIn(0f, 1f) else 0f
+                            withContext(kotlinx.coroutines.Dispatchers.Main) { onProgress(progress) }
+                        }
+                    }
+                    output.fd.sync()
+                }
+            }
+            require(copied > 4L) { "La descarga está vacía o incompleta" }
+            check(temporary.renameTo(destination)) { "No se pudo guardar el modelo descargado" }
+            withContext(kotlinx.coroutines.Dispatchers.Main) { onProgress(1f) }
+            StoredModel(id, fileName, destination.absolutePath, copied)
+        } catch (error: Throwable) {
+            temporary.delete()
+            destination.delete()
+            throw error
+        } finally {
+            connection.disconnect()
         }
     }
 
