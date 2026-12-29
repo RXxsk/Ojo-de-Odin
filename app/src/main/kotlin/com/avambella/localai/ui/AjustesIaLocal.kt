@@ -90,7 +90,8 @@ fun AjustesIaLocal(
     val appearanceVisible = matches("apariencia tema amoled oscuro color acento tamaño texto animaciones")
     val aboutVisible = matches("acerca version licencias restablecer ajustes")
 
-    Box(modifier.fillMaxSize().background(bg).statusBarsPadding()) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(modifier.widthIn(max = 430.dp).fillMaxHeight().background(bg).statusBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -123,7 +124,7 @@ fun AjustesIaLocal(
             }
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp).padding(bottom = 22.dp)
+                    .padding(horizontal = 16.dp).padding(top = 6.dp, bottom = 22.dp)
             ) {
                 if (query.isBlank()) {
                     SettingsStatusCard(accent, selectedModel, temp)
@@ -211,6 +212,9 @@ fun AjustesIaLocal(
             Surface(Modifier.align(Alignment.BottomCenter).padding(bottom = 82.dp).clickable { toast = null }, color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 8.dp) {
                 Text(message, color = Color.Black, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
             }
+        }
+    }
+
         }
     }
 
