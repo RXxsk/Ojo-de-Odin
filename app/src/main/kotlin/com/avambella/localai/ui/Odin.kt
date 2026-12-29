@@ -302,6 +302,7 @@ fun Odin(
     conversacionActivaId: String? = null,
     onCreateConversation: ((String) -> Unit) -> Unit = { created -> created("") },
     onSelectConversation: (String) -> Unit = {},
+    onRunSlashCommand: (String) -> String = { "El comando no está disponible." },
     onMessagesChanged: (List<Mensaje>) -> Unit = {},
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal, historial: List<Pair<String, String>>, onToken: (String) -> Unit, onComplete: (Boolean) -> Unit) -> Unit = { _, _, _, _, _, onComplete -> onComplete(false) },
     onCancelarGeneracion: () -> Unit = {},
@@ -383,8 +384,32 @@ fun Odin(
 
         fun enviar(textoBruto: String) {
             val limpio = textoBruto.trim()
-            if (!modelo.descargado) return
             if (limpio.isEmpty() && adjuntos.isEmpty()) return
+            if (limpio.startsWith("/") && adjuntos.isEmpty()) {
+                detenerGeneracion()
+                when (val result = onRunSlashCommand(limpio)) {
+                    "__ODIN_NEW_CHAT__" -> { nuevoChat(); return }
+                    "__ODIN_CLEAR_CHAT__" -> {
+                        mensajes = emptyList()
+                        texto = ""
+                        adjuntos = emptyList()
+                        return
+                    }
+                    else -> {
+                        val userId = System.nanoTime()
+                        mensajes = mensajes + Mensaje(
+                            id = userId, rol = Rol.Usuario, texto = limpio
+                        ) + Mensaje(
+                            id = userId + 1, rol = Rol.Ia,
+                            texto = result, modeloNombre = "Comandos de Odín",
+                            accionIa = AccionIa.Listo
+                        )
+                        texto = ""
+                        return
+                    }
+                }
+            }
+            if (!modelo.descargado) return
             val adjuntosEnviados = adjuntos
             val respuestaId = System.nanoTime() + 1L
             mensajes = mensajes + Mensaje(
