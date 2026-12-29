@@ -365,7 +365,7 @@ fun OdinRoot() {
                             } else emptyList()
                             var completed = false
                             // Bound the tool loop to prevent runaway calls and keep user cancellation responsive.
-                            repeat(4) {
+                            for (iteration in 0 until 4) {
                                 val completion = providerRouter.complete(
                                     provider = provider,
                                     model = remoteModel,
@@ -376,7 +376,7 @@ fun OdinRoot() {
                                 if (completion.text.isNotBlank()) onToken(completion.text)
                                 if (completion.toolCalls.isEmpty()) {
                                     completed = true
-                                    return@repeat
+                                    break
                                 }
                                 messages += ProviderChatMessage(
                                     role = "assistant",
