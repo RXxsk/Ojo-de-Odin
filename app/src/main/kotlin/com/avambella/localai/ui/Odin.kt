@@ -570,6 +570,8 @@ fun Odin(
                                 if (cargado) {
                                     modelo = elegido
                                     mostrarModelos = false
+                                } else {
+                                    modelo = modeloPendiente
                                 }
                             }
                         }
