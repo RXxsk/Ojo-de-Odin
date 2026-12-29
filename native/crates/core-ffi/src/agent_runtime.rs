@@ -52,7 +52,10 @@ mod tests {
 
     #[test]
     fn rejects_oversized_input_and_invalid_names() {
-        assert_eq!(parse_slash_command(&format!("/{}", "a".repeat(16 * 1024))), None);
+        assert_eq!(
+            parse_slash_command(&format!("/{}", "a".repeat(16 * 1024))),
+            None
+        );
         assert_eq!(parse_slash_command("/bad?name"), None);
     }
 }
