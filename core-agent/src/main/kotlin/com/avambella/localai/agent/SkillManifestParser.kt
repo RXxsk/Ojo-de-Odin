@@ -20,7 +20,7 @@ object SkillManifestParser {
     fun parse(id: String, source: String): ParsedSkillManifest {
         require(idPattern.matches(id)) { "Invalid skill identifier" }
         require(source.length <= MAX_FILE_CHARS) { "Skill file exceeds the size limit" }
-        require(source.startsWith("---\\n") || source.startsWith("---\\r\\n")) {
+        require(source.startsWith("---" + 10.toChar()) || source.startsWith("---" + 13.toChar() + 10.toChar())) {
             "SKILL.md must start with YAML front matter"
         }
 
