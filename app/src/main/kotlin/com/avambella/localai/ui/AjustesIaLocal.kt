@@ -13,6 +13,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -261,7 +263,7 @@ private fun SettingsOrb(accent: Color, size: Int) {
     val rotation by infinite.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(6500, easing = androidx.compose.animation.core.LinearEasing)), label = "rotation")
     Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            androidx.compose.ui.graphics.drawscope.rotate(rotation) {
+            rotate(rotation) {
                 drawCircle(Brush.sweepGradient(listOf(Color.Transparent, accent, Color.White, Color.Transparent, accent, Color.Transparent)), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
             }
         }
