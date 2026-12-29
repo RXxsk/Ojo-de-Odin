@@ -51,7 +51,9 @@ class OpenAiCompatibleClient(
         require(temperature.isFinite() && temperature in 0.0..2.0) { "Invalid temperature" }
 
         val endpoint = resolveEndpoint(provider.baseUrl)
-        val credential = provider.credentialRef?.let(vault::get)
+        val credential = if (provider.auth == ProviderAuth.BEARER) {
+            provider.credentialRef?.let(vault::get)
+        } else null
         if (provider.auth == ProviderAuth.BEARER && credential == null) {
             throw IllegalStateException("Provider credential is missing or cannot be decrypted")
         }
