@@ -65,6 +65,7 @@ fun OdinRoot() {
                         Toast.makeText(context, "Modelo GGUF cargado correctamente", Toast.LENGTH_LONG).show()
                     } else {
                         modelos = emptyList()
+                        repository.deleteModel(stored.path)
                         Toast.makeText(
                             context,
                             "El archivo se importó, pero llama.cpp no pudo cargarlo. Comprueba que sea compatible y que haya memoria disponible.",
