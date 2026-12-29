@@ -87,7 +87,7 @@ fun AjustesIaLocal(
     val appearanceVisible = matches("apariencia tema amoled oscuro color acento tamaño texto animaciones")
     val aboutVisible = matches("acerca version licencias restablecer ajustes")
 
-    Box(modifier.fillMaxSize().background(bg)) {
+    Box(modifier.fillMaxSize().background(bg).statusBarsPadding()) {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -197,7 +197,7 @@ fun AjustesIaLocal(
                 Spacer(Modifier.height(8.dp))
                 Text("Tu IA, tu voz y tus chats viven en este teléfono.\nSin cuentas y sin nube.", Modifier.fillMaxWidth().padding(horizontal = 18.dp), color = SGray2, fontSize = 11.5.sp, lineHeight = 17.sp, textAlign = TextAlign.Center)
             }
-            Row(Modifier.fillMaxWidth().background(bg).padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Row(Modifier.fillMaxWidth().background(bg).navigationBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp)) {
                 BottomTab("Chat", Icons.Filled.ChatBubbleOutline, false, accent, onOpenChat)
                 BottomTab("Modelos", Icons.Filled.Memory, false, accent, onOpenModels)
                 BottomTab("Voz", Icons.Filled.RecordVoiceOver, false, accent, onOpenVoice)
