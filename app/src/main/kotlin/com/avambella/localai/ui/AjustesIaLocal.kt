@@ -82,13 +82,14 @@ fun AjustesIaLocal(
     val bg = if (darkTheme) Color(0xFF121214) else SBg
     val surface = if (darkTheme) Color(0xFF1A1A1C) else SSurface
     val border = if (darkTheme) Color(0xFF2C2C2E) else SBorder
-    fun matches(words: String) = query.isBlank() || words.contains(query.trim(), ignoreCase = true)
-    val modelVisible = matches("modelo predeterminado qwen llama mistral phi gemma temperatura creatividad precision contexto tokens hilos cpu gpu streaming")
-    val voiceVisible = matches("voz dora kokoro ef_dora paquete velocidad lectura automaticamente idioma probar audio")
-    val privacyVisible = matches("privacidad modo sin internet offline guardar historial chats cifrar telemetria")
-    val storageVisible = matches("almacenamiento espacio gb modelos borrar cache exportar chats eliminar historial")
-    val appearanceVisible = matches("apariencia tema amoled oscuro color acento tamaño texto animaciones")
-    val aboutVisible = matches("acerca version licencias restablecer ajustes")
+    fun normalizeSearch(value: String) = java.text.Normalizer.normalize(value.lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+    fun matches(words: String) = query.isBlank() || normalizeSearch(words).contains(normalizeSearch(query.trim()))
+    val modelVisible = matches("modelo predeterminado qwen llama mistral phi gemma elegir cambiar temperatura creatividad precision aleatoriedad contexto maximo tokens memoria conversacion 2k 4k 8k hilos cpu nucleos procesador rendimiento gpu aceleracion grafica vulkan velocidad streaming respuestas palabra por palabra tiempo real")
+    val voiceVisible = matches("voz dora kokoro ef_dora elegida femenina paquete descargado 295 mb variante gpu modelo velocidad lectura rapido lento leer respuestas automaticamente idioma espanol lenguaje probar escuchar prueba audio")
+    val privacyVisible = matches("privacidad modo sin internet offline red datos conexion guardar historial chats conversaciones cifrar seguridad clave dispositivo telemetria estadisticas rastreo seguimiento")
+    val storageVisible = matches("almacenamiento espacio uso gb modelos voz chats gestionar descargados borrar modelo cache limpiar temporal exportar copia respaldo historial")
+    val appearanceVisible = matches("apariencia tema amoled negro oscuro pantalla color acento violeta rosa turquesa ambar azul personalizar tamano texto letra fuente grande pequeno animaciones movimiento efectos transiciones")
+    val aboutVisible = matches("acerca version app informacion licencias kokoro apache codigo abierto legal restablecer ajustes fabrica valores predeterminados reiniciar")
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(modifier.widthIn(max = 430.dp).fillMaxHeight().background(bg).statusBarsPadding()) {
