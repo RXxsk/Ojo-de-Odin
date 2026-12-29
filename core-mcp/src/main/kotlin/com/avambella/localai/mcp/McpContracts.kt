@@ -4,6 +4,30 @@ package com.avambella.localai.mcp
  * Platform-neutral contracts for the Model Context Protocol client layer.
  * Network transports and JSON-RPC encoding are deliberately separate from these models.
  */
+
+/** Shared endpoint policy used by persistence and transport configuration. */
+object McpEndpointPolicy {
+    fun validate(endpoint: String) {
+        require(endpoint.isNotBlank() && endpoint.length <= 2048 && endpoint == endpoint.trim()) {
+            "MCP endpoint is invalid"
+        }
+        val uri = try { java.net.URI(endpoint) } catch (_: Exception) {
+            throw IllegalArgumentException("MCP endpoint is invalid")
+        }
+        require(uri.host?.isNotBlank() == true && uri.userInfo == null &&
+            uri.query == null && uri.fragment == null &&
+            (uri.port == -1 || uri.port in 1..65535)) {
+            "MCP endpoint must not contain credentials, query, fragment, or an invalid port"
+        }
+        val host = uri.host.orEmpty().removePrefix("[").removeSuffix("]").lowercase()
+        require(uri.scheme.equals("https", true) ||
+            (uri.scheme.equals("http", true) &&
+                (host == "localhost" || host == "127.0.0.1" || host == "::1"))) {
+            "MCP endpoints must use HTTPS (HTTP is allowed only on loopback)"
+        }
+    }
+}
+
 data class McpServerConfig(
     val id: String,
     val name: String,
@@ -17,7 +41,7 @@ data class McpServerConfig(
             "Invalid MCP server identifier"
         }
         require(name.isNotBlank() && name.length <= 120) { "Invalid MCP server name" }
-        require(endpoint.length <= 2048) { "MCP endpoint is too long" }
+        McpEndpointPolicy.validate(endpoint)
         require(connectTimeoutMs in 1_000..120_000) { "Invalid MCP connect timeout" }
         require(requestTimeoutMs in 1_000..300_000) { "Invalid MCP request timeout" }
     }
