@@ -1,13 +1,7 @@
-# Arquitectura de Ojo de Odin
+# Arquitectura de Fase 0
 
-## Modos
-- `ExecutionMode.OFFLINE`: no habilita servicios remotos ni fallback remoto.
-- `ExecutionMode.ONLINE`: habilita servicios remotos solo con conectividad.
-- `ModePolicy.canTransmitLocalData`: exige consentimiento explícito separado para transmitir datos locales.
-- Si se pierde Internet, los servicios remotos quedan indisponibles; la preferencia seleccionada no se modifica silenciosamente.
+La aplicación separa interfaz Compose, módulos Android y un núcleo Rust opcional comunicado por JNI. La UI no debe acoplarse directamente a almacenamiento, red ni modelos.
 
-## Principio de privacidad
-La selección Online no implica consentimiento para subir datos. Cada proveedor o herramienta debe comprobar la política antes de transmitir contexto local.
+`OFFLINE` es el modo inicial. `ONLINE` permite servicios remotos únicamente con conectividad. El permiso INTERNET no autoriza a transmitir contenido del usuario: `ModePolicy.canTransmitLocalData` requiere consentimiento explícito.
 
-## Implementación progresiva
-Esta entrega establece el contrato de política. El selector visual, la detección de conectividad y los adaptadores de inferencia local/remota se implementarán y probarán en sus fases correspondientes.
+Esta fase entrega estructura y contratos iniciales. No incluye motor LLM, gestor de modelos, base vectorial, autenticación remota ni auditoría completa; se implementarán y probarán en fases posteriores.
