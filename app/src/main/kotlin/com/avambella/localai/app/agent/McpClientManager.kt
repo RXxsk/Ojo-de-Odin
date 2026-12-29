@@ -14,6 +14,7 @@ import com.avambella.localai.mcp.McpConnectionState
 import com.avambella.localai.mcp.McpServerConfig
 import com.avambella.localai.mcp.McpServerRepository
 import com.avambella.localai.mcp.McpToolDefinition
+import com.avambella.localai.mcp.McpToolIdentity
 import com.avambella.localai.mcp.JsonRpcMcpSession
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -119,7 +120,7 @@ class McpClientManager(context: Context) {
             .firstOrNull { (serverId, tool) -> providerToolName(serverId, tool.name) == providerName }
             ?: return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
         val (serverId, tool) = match
-        return execute("mcp:$serverId/${tool.name}", argumentsJson)
+        return execute(McpToolIdentity.permissionId(serverId, tool.name), argumentsJson)
     }
 
     /**
@@ -141,7 +142,7 @@ class McpClientManager(context: Context) {
             .firstOrNull { (serverId, tool) -> providerToolName(serverId, tool.name) == providerName }
             ?: return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
         val (serverId, tool) = match
-        val toolId = "mcp:$serverId/${tool.name}"
+        val toolId = McpToolIdentity.permissionId(serverId, tool.name)
         // Pin the exact live connection and registry before showing the approval prompt.
         // A disconnect/reconnect while the dialog is open must not inherit this approval.
         val approvedSession = sessions[serverId]
@@ -189,11 +190,8 @@ class McpClientManager(context: Context) {
     }
 
     fun setToolPermission(toolId: String, effect: PermissionEffect) {
-        require(toolId.startsWith("mcp:") && toolId.substringBefore('/').removePrefix("mcp:").isNotBlank()) {
-            "Invalid MCP tool identifier"
-        }
-        require(sessions.containsKey(toolId.substringBefore('/').removePrefix("mcp:"))) {
-            "Connect the MCP server before changing its tool permissions"
+        require(connectedToolIds.values.any { toolId in it }) {
+            "Connect the MCP server and select one of its registered tools"
         }
         permissionStore.set(toolId, effect)
     }
@@ -201,13 +199,10 @@ class McpClientManager(context: Context) {
     fun getToolPermission(toolId: String): PermissionEffect = permissionStore.get(toolId)
 
     suspend fun execute(toolId: String, argumentsJson: String): ToolExecutionResult {
-        val serverId = toolId.substringBefore('/', missingDelimiterValue = "")
-            .removePrefix("mcp:")
-        if (serverId.isBlank() || !toolId.startsWith("mcp:")) {
-            return ToolExecutionResult.Rejected(
+        val serverId = connectedToolIds.entries.firstOrNull { toolId in it.value }?.key
+            ?: return ToolExecutionResult.Rejected(
                 com.avambella.localai.agent.ToolRejection.NOT_REGISTERED
             )
-        }
         val dispatcher = dispatchers[serverId]
             ?: return ToolExecutionResult.Rejected(
                 com.avambella.localai.agent.ToolRejection.NOT_REGISTERED
