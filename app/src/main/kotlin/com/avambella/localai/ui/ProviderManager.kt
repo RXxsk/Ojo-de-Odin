@@ -68,6 +68,7 @@ fun ProviderManager() {
     var modelId by remember { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
     var protocol by remember { mutableStateOf(ProviderProtocol.OPENAI_CHAT_COMPLETIONS) }
+    var supportsTools by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -129,6 +130,21 @@ fun ProviderManager() {
         OutlinedTextField(value = baseUrl, onValueChange = { baseUrl = it.take(512) }, label = { Text("Endpoint base HTTPS") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth(), colors = providerFieldColors())
         OutlinedTextField(value = modelId, onValueChange = { modelId = it.take(160) }, label = { Text("ID del modelo") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = providerFieldColors())
         OutlinedTextField(value = apiKey, onValueChange = { apiKey = it }, label = { Text("API key") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), leadingIcon = { Icon(Icons.Filled.Key, null, tint = ProviderGray) }, modifier = Modifier.fillMaxWidth(), colors = providerFieldColors())
+        if (protocol == ProviderProtocol.OPENAI_CHAT_COMPLETIONS) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Llamada a herramientas MCP", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Permite que este modelo solicite herramientas de servidores MCP conectados. Cada ejecución sigue protegida por los permisos de Odín.",
+                        color = ProviderGray, fontSize = 11.sp, lineHeight = 15.sp
+                    )
+                }
+                Switch(checked = supportsTools, onCheckedChange = { supportsTools = it })
+            }
+        }
         message?.let { Text(it, color = Color(0xFFFFB020), fontSize = 12.sp) }
         Button(
             enabled = !saving && name.isNotBlank() && modelId.isNotBlank() && apiKey.isNotBlank(),
@@ -155,7 +171,7 @@ fun ProviderManager() {
                                     protocol = selectedProtocol,
                                     auth = auth,
                                     credentialRef = credentialRef,
-                                    models = listOf(ProviderModel(selectedModel, selectedModel, supportsStreaming = false))
+                                    models = listOf(ProviderModel(selectedModel, selectedModel, supportsStreaming = false, supportsTools = selectedProtocol == ProviderProtocol.OPENAI_CHAT_COMPLETIONS && supportsTools))
                                 ))
                                 if (previousCredential != null && previousCredential != credentialRef) vault.delete(previousCredential)
                             } catch (error: Exception) {
@@ -164,7 +180,7 @@ fun ProviderManager() {
                             }
                         }
                         providers = withContext(Dispatchers.IO) { registry.list() }
-                        name = ""; modelId = ""; apiKey = ""
+                        name = ""; modelId = ""; apiKey = ""; supportsTools = false
                         message = "Proveedor guardado y clave cifrada."
                     } catch (error: Exception) {
                         message = error.message ?: "No se pudo guardar el proveedor."
