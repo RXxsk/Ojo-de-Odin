@@ -399,9 +399,9 @@ fun OdinRoot() {
                                                 val dialog = AlertDialog.Builder(context)
                                                     .setTitle("Autorizar herramienta MCP")
                                                     .setMessage(
-                                                        "La IA solicita ejecutar una herramienta que requiere aprobación.\\n\\n" +
-                                                            "Herramienta: $toolId\\n\\n" +
-                                                            "Descripción: $description\\n\\n" +
+                                                        "La IA solicita ejecutar una herramienta que requiere aprobación.\n\n" +
+                                                            "Herramienta: $toolId\n\n" +
+                                                            "Descripción: $description\n\n" +
                                                             "Argumentos: ${arguments.take(2_000)}" +
                                                             if (arguments.length > 2_000) "…" else ""
                                                     )
