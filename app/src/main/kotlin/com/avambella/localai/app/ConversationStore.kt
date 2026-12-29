@@ -122,6 +122,12 @@ class ConversationStore(context: Context) : SQLiteOpenHelper(
                         put("title", firstUserText.take(MAX_TITLE_CHARS).ifBlank { "Nueva conversación" })
                         put("updated_at", now + messages.size)
                     },
+                    "id = ? AND title IN (?, ?)",
+                    arrayOf(conversationId, "Nueva conversación", "Conversación anterior")
+                )
+                db.update(
+                    "conversations",
+                    ContentValues().apply { put("updated_at", now + messages.size) },
                     "id = ?",
                     arrayOf(conversationId)
                 )
