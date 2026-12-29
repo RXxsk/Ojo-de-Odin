@@ -38,6 +38,7 @@ dependencies {
     implementation(project(":core-security"))
     implementation(project(":core-bridge"))
     implementation(project(":core-mcp"))
+    implementation(project(":core-agent"))
     implementation(platform("androidx.compose:compose-bom:2025.10.00"))
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.compose.ui:ui")
