@@ -61,6 +61,23 @@ data class ToolDescriptor(
     val modifiesData: Boolean = false
 )
 
+/** Provider-neutral function schema; execution remains in the permission-gated agent runtime. */
+data class ProviderTool(val name: String, val description: String, val parametersJson: String) {
+    init {
+        require(name.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$")))
+        require(description.isNotBlank() && description.length <= 8_192)
+        require(parametersJson.isNotBlank() && parametersJson.length <= 64 * 1024)
+    }
+}
+
+data class ProviderToolCall(val id: String, val name: String, val argumentsJson: String) {
+    init {
+        require(id.isNotBlank() && id.length <= 256)
+        require(name.isNotBlank() && name.length <= 64)
+        require(argumentsJson.length <= 64 * 1024)
+    }
+}
+
 data class SlashCommand(
     val name: String,
     val description: String,
