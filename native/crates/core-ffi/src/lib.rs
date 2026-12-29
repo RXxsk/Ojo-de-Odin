@@ -14,7 +14,7 @@ pub extern "system" fn Java_com_avambella_localai_bridge_NativeCore_nativeVersio
         .into_raw()
 }
 
-/// Returns an empty string for invalid input; otherwise "name\\0arguments".
+/// Returns an empty string for invalid input; otherwise "name\0arguments".
 #[no_mangle]
 pub extern "system" fn Java_com_avambella_localai_bridge_NativeCore_nativeParseSlashCommand(
     mut env: JNIEnv,
@@ -27,7 +27,7 @@ pub extern "system" fn Java_com_avambella_localai_bridge_NativeCore_nativeParseS
         .and_then(|value| agent_runtime::parse_slash_command(value.to_str().ok()?));
 
     let encoded = parsed
-        .map(|(name, arguments)| format!("{name}\\0{arguments}"))
+        .map(|(name, arguments)| format!("{name}\0{arguments}"))
         .unwrap_or_default();
 
     env.new_string(encoded)
