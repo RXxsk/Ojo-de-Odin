@@ -35,16 +35,16 @@ fun OdinRoot() {
     var modelos by remember { mutableStateOf(emptyList<ModeloLocal>()) }
     var importandoModelo by remember { mutableStateOf(false) }
 
-    fun toUiModel(stored: LocalModelRepository.StoredModel) = ModeloLocal(
-        id = stored.id,
-        nombre = stored.name,
-        detalle = "GGUF validado y cargado en el motor local",
-        cuantizacion = "GGUF",
+    fun toUiModel(stored: LocalModelRepository.StoredModel, catalog: ModeloCatalogo? = CATALOGO_MODELOS.firstOrNull { it.archivo == stored.name }) = ModeloLocal(
+        id = catalog?.id ?: stored.id,
+        nombre = catalog?.nombre ?: stored.name,
+        detalle = catalog?.detalle ?: "GGUF validado y cargado en el motor local",
+        cuantizacion = catalog?.cuantizacion ?: "GGUF",
         tamano = formatModelSize(stored.sizeBytes),
-        ram = "Por medir",
+        ram = catalog?.ram ?: "Por medir",
         velocidad = "Por medir",
-        contexto = "1024",
-        color = Color(0xFF8B6CFF),
+        contexto = catalog?.contexto ?: "1024",
+        color = catalog?.color ?: Color(0xFF8B6CFF),
         descargado = true,
         archivoPath = stored.path
     )
@@ -111,6 +111,33 @@ fun OdinRoot() {
             onOpenSettings = { screen.value = "settings" },
             onImportarModelo = {
                 if (!importandoModelo) modelPicker.launch(arrayOf("*/*"))
+            },
+            onDescargarModelo = { catalog, onProgress, onComplete ->
+                if (importandoModelo) {
+                    onComplete(false)
+                } else {
+                    scope.launch {
+                        importandoModelo = true
+                        try {
+                            val stored = repository.downloadGguf(catalog.url, catalog.archivo, onProgress)
+                            val loaded = withContext(Dispatchers.IO) { NativeLlama.loadModel(stored.path, contextSize = 1024) }
+                            if (loaded) {
+                                modelos = listOf(toUiModel(stored, catalog))
+                                Toast.makeText(context, "${catalog.nombre} descargado y cargado", Toast.LENGTH_LONG).show()
+                                onComplete(true)
+                            } else {
+                                repository.deleteModel(stored.path)
+                                Toast.makeText(context, "La descarga terminó, pero llama.cpp no pudo cargar este modelo en el dispositivo.", Toast.LENGTH_LONG).show()
+                                onComplete(false)
+                            }
+                        } catch (error: Exception) {
+                            Toast.makeText(context, error.message ?: "No se pudo descargar el modelo", Toast.LENGTH_LONG).show()
+                            onComplete(false)
+                        } finally {
+                            importandoModelo = false
+                        }
+                    }
+                }
             },
             onEnviarMensaje = { texto, adjuntos, _, onToken, onComplete ->
                 if (adjuntos.isNotEmpty()) {
