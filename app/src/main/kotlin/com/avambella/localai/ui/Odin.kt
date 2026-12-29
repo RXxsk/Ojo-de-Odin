@@ -260,25 +260,6 @@ data class Mensaje(
     val accionIa: AccionIa = AccionIa.Respondiendo
 )
 
-private val mensajesDeEjemplo = listOf(
-    Mensaje(
-        id = -2L,
-        rol = Rol.Usuario,
-        texto = "Revisa el ZIP y dime cómo arranco el proyecto. La foto es del error que me sale.",
-        adjuntos = listOf(
-            Adjunto(TipoAdjunto.Zip, "proyecto.zip", "12,4 MB · 48 archivos"),
-            Adjunto(TipoAdjunto.Fotos, "foto.jpg", "2,1 MB · 4032 × 3024")
-        )
-    ),
-    Mensaje(
-        id = -1L,
-        rol = Rol.Ia,
-        texto = "Es un proyecto web pequeño. Para arrancarlo:\n\n• Descomprime proyecto.zip y entra a la carpeta.\n• Instala las dependencias una sola vez.\n• Levanta el servidor local y abre el navegador.\n\nTerminal:\n# dentro de la carpeta del proyecto\ncd proyecto\nnpm install\nnpm run dev\n# localhost:3000\n\nY el error de la foto es porque falta instalar dependencias: con el segundo comando se resuelve.",
-        modeloNombre = "Qwen 2.5 · 7B",
-        accionIa = AccionIa.Respondiendo
-    )
-)
-
 private val modeloPendiente = ModeloLocal(
     id = "motor-local-pendiente",
     nombre = "Motor IA no conectado",
@@ -300,7 +281,7 @@ private val modeloPendiente = ModeloLocal(
 fun Odin(
     modifier: Modifier = Modifier,
     modelosIniciales: List<ModeloLocal> = listOf(modeloPendiente),
-    mensajesIniciales: List<Mensaje> = mensajesDeEjemplo,
+    mensajesIniciales: List<Mensaje> = emptyList(),
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal) -> Unit = { _, _, _ -> },
     onAdjuntar: (TipoAdjunto) -> Unit = {},
     onSeleccionarModelo: (ModeloLocal) -> Unit = {},
@@ -346,7 +327,7 @@ fun Odin(
         var progresoDescarga by remember { mutableFloatStateOf(0f) }
 
         val acento by animateColorAsState(modelo.color, label = "acento")
-        val puedeEnviar = texto.isNotBlank() || adjuntos.isNotEmpty()
+        val puedeEnviar = modelo.descargado && (texto.isNotBlank() || adjuntos.isNotEmpty())
 
         // Temporizador de grabación
         LaunchedEffect(grabando) {
@@ -367,6 +348,7 @@ fun Odin(
 
         fun enviar(textoBruto: String) {
             val limpio = textoBruto.trim()
+            if (!modelo.descargado) return
             if (limpio.isEmpty() && adjuntos.isEmpty()) return
             val adjuntosEnviados = adjuntos
             mensajes = mensajes + Mensaje(
