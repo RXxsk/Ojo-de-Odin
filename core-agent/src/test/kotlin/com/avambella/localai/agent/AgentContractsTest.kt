@@ -33,6 +33,22 @@ class AgentContractsTest {
     }
 
     @Test
+    fun permissionCodecDefaultsMalformedValuesToDeny() {
+        assertEquals(PermissionEffect.DENY, ToolPermissionCodec.decode(null))
+        assertEquals(PermissionEffect.DENY, ToolPermissionCodec.decode("UNKNOWN"))
+        assertEquals(PermissionEffect.ALLOW, ToolPermissionCodec.decode("ALLOW"))
+    }
+
+    @Test
+    fun permissionCodecRejectsUnsafeToolIdentifiers() {
+        assertEquals(true, ToolPermissionCodec.isValidToolId("network.fetch"))
+        assertEquals(true, ToolPermissionCodec.isValidToolId("mcp:filesystem/read"))
+        assertEquals(false, ToolPermissionCodec.isValidToolId("../secret"))
+        assertEquals(false, ToolPermissionCodec.isValidToolId(""))
+        assertEquals(false, ToolPermissionCodec.isValidToolId("tool with spaces"))
+    }
+
+    @Test
     fun parsesSafeSkillManifest() {
         val source = "---\\nname: Summarizer\\ndescription: Summarizes supplied text\\n---\\nUse only the text supplied by the user."
             .replace("\\n", "\n")
