@@ -202,7 +202,9 @@ data class ModeloLocal(
     val contexto: String,
     val color: Color,
     val descargado: Boolean,
-    val archivoPath: String? = null
+    val archivoPath: String? = null,
+    val remoteProviderId: String? = null,
+    val remoteModelId: String? = null
 )
 
 data class ModeloCatalogo(
