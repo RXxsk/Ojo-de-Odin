@@ -1,5 +1,6 @@
 package com.avambella.localai.ui
 
+import android.app.AlertDialog
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -31,6 +32,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import kotlinx.coroutines.withContext
 
 /**
@@ -387,7 +390,38 @@ fun OdinRoot() {
                                     toolCalls = completion.toolCalls
                                 )
                                 completion.toolCalls.forEach { call ->
-                                    val result = mcpManager.executeProviderTool(call.name, call.argumentsJson)
+                                    val result = mcpManager.executeProviderToolWithApproval(
+                                        call.name,
+                                        call.argumentsJson
+                                    ) { toolId, description, arguments ->
+                                        withContext(Dispatchers.Main) {
+                                            suspendCancellableCoroutine { continuation ->
+                                                val dialog = AlertDialog.Builder(context)
+                                                    .setTitle("Autorizar herramienta MCP")
+                                                    .setMessage(
+                                                        "La IA solicita ejecutar una herramienta que requiere aprobación.\\n\\n" +
+                                                            "Herramienta: $toolId\\n\\n" +
+                                                            "Descripción: $description\\n\\n" +
+                                                            "Argumentos: ${arguments.take(2_000)}" +
+                                                            if (arguments.length > 2_000) "…" else ""
+                                                    )
+                                                    .setNegativeButton("Denegar") { _, _ ->
+                                                        if (continuation.isActive) continuation.resume(false)
+                                                    }
+                                                    .setPositiveButton("Permitir una vez") { _, _ ->
+                                                        if (continuation.isActive) continuation.resume(true)
+                                                    }
+                                                    .setOnCancelListener {
+                                                        if (continuation.isActive) continuation.resume(false)
+                                                    }
+                                                    .create()
+                                                continuation.invokeOnCancellation {
+                                                    mainHandler.post { dialog.dismiss() }
+                                                }
+                                                dialog.show()
+                                            }
+                                        }
+                                    }
                                     val toolOutput = when (result) {
                                         is com.avambella.localai.agent.ToolExecutionResult.Completed -> result.output
                                         is com.avambella.localai.agent.ToolExecutionResult.Rejected ->
