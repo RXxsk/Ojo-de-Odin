@@ -132,19 +132,19 @@ fun AjustesIaLocal(
                     Spacer(Modifier.height(22.dp))
                 }
                 if (modelVisible) SettingsSection("Modelo", SViolet, surface, border) {
-                    SettingRow(Icons.Filled.Psychology, SViolet, "Modelo predeterminado", "El que responde al abrir un chat nuevo", selectedModel, border, onClick = { sheet = "models" })
-                    SettingSlider(Icons.Filled.Tune, Color(0xFFFF6B4A), "Temperatura", "Qué tan creativas o precisas son las respuestas", temp, 0f, 1f, "Preciso", "Creativo", accent, { temp = it }, { fmt(it, 2) })
-                    SettingSegment(Icons.Filled.Memory, SBlue, "Contexto máximo", "Cuánto recuerda de la conversación. Más contexto usa más RAM", listOf("2K", "4K", "8K"), context, accent) { context = it; toast = "Contexto máximo: " + it + " tokens" }
-                    SettingSegment(Icons.Filled.Memory, STeal, "Hilos de CPU", "Núcleos dedicados a generar texto", listOf("Auto", "4", "6", "8"), threads, accent) { threads = it; toast = "Hilos de CPU: " + it }
-                    SettingSwitch(Icons.Filled.Speed, SAmber, "Usar GPU", "Acelera la generación con la gráfica del teléfono", gpu, accent) { gpu = it; toast = if (it) "GPU activada" else "GPU desactivada, solo CPU" }
-                    SettingSwitch(Icons.Filled.Stream, SPink, "Respuestas en streaming", "El texto aparece palabra por palabra mientras se genera", streaming, accent) { streaming = it; toast = if (it) "Streaming activado" else "Streaming desactivado" }
+                    if (matches("modelo predeterminado qwen llama mistral phi gemma elegir cambiar")) SettingRow(Icons.Filled.Psychology, SViolet, "Modelo predeterminado", "El que responde al abrir un chat nuevo", selectedModel, border, onClick = { sheet = "models" })
+                    if (matches("temperatura creatividad precision aleatoriedad")) SettingSlider(Icons.Filled.Tune, Color(0xFFFF6B4A), "Temperatura", "Qué tan creativas o precisas son las respuestas", temp, 0f, 1f, "Preciso", "Creativo", accent, { temp = it }, { fmt(it, 2) })
+                    if (matches("contexto maximo tokens memoria conversacion 2k 4k 8k")) SettingSegment(Icons.Filled.Memory, SBlue, "Contexto máximo", "Cuánto recuerda de la conversación. Más contexto usa más RAM", listOf("2K", "4K", "8K"), context, accent) { context = it; toast = "Contexto máximo: " + it + " tokens" }
+                    if (matches("hilos cpu nucleos procesador rendimiento")) SettingSegment(Icons.Filled.Memory, STeal, "Hilos de CPU", "Núcleos dedicados a generar texto", listOf("Auto", "4", "6", "8"), threads, accent) { threads = it; toast = "Hilos de CPU: " + it }
+                    if (matches("gpu aceleracion grafica vulkan velocidad")) SettingSwitch(Icons.Filled.Speed, SAmber, "Usar GPU", "Acelera la generación con la gráfica del teléfono", gpu, accent) { gpu = it; toast = if (it) "GPU activada" else "GPU desactivada, solo CPU" }
+                    if (matches("streaming respuestas palabra por palabra tiempo real")) SettingSwitch(Icons.Filled.Stream, SPink, "Respuestas en streaming", "El texto aparece palabra por palabra mientras se genera", streaming, accent) { streaming = it; toast = if (it) "Streaming activado" else "Streaming desactivado" }
                 }
                 if (voiceVisible) SettingsSection("Voz", SPink, surface, border) {
-                    SettingRow(Icons.Filled.RecordVoiceOver, SPink, "Voz elegida", "Dora · ef_dora · Kokoro-82M, femenina en español", "Activa", border, true, onClick = { toast = "Dora (ef_dora) es tu voz elegida" })
-                    SettingRow(Icons.Filled.GraphicEq, SViolet, "Paquete de voz", "295 MB · variante GPU · habla sin internet", "Descargado", border, true, onClick = {})
-                    SettingSlider(Icons.Filled.Speed, SBlue, "Velocidad de lectura", "Qué tan rápido lee Dora las respuestas", voiceSpeed, .5f, 1.5f, "0,5×", "1,5×", accent, { voiceSpeed = it }, { fmt(it, 1) + "×" })
-                    SettingSwitch(Icons.Filled.VolumeUp, STeal, "Leer respuestas automáticamente", "Dora lee cada respuesta apenas termina de generarse", autoRead, accent) { autoRead = it; toast = if (it) "Dora leerá las respuestas sola" else "Lectura automática desactivada" }
-                    SettingRow(Icons.Filled.Language, SAmber, "Idioma", "De la interfaz y de la voz", "Español", border, onClick = { toast = "Idioma: Español" })
+                    if (matches("voz dora kokoro ef_dora elegida femenina")) SettingRow(Icons.Filled.RecordVoiceOver, SPink, "Voz elegida", "Dora · ef_dora · Kokoro-82M, femenina en español", "Activa", border, true, onClick = { toast = "Dora (ef_dora) es tu voz elegida" })
+                    if (matches("paquete de voz kokoro descargado 295 mb variante gpu modelo voz")) SettingRow(Icons.Filled.GraphicEq, SViolet, "Paquete de voz", "295 MB · variante GPU · habla sin internet", "Descargado", border, true, onClick = {})
+                    if (matches("velocidad de lectura voz hablar rapido lento")) SettingSlider(Icons.Filled.Speed, SBlue, "Velocidad de lectura", "Qué tan rápido lee Dora las respuestas", voiceSpeed, .5f, 1.5f, "0,5×", "1,5×", accent, { voiceSpeed = it }, { fmt(it, 1) + "×" })
+                    if (matches("leer respuestas automaticamente voz automatica hablar sola")) SettingSwitch(Icons.Filled.VolumeUp, STeal, "Leer respuestas automáticamente", "Dora lee cada respuesta apenas termina de generarse", autoRead, accent) { autoRead = it; toast = if (it) "Dora leerá las respuestas sola" else "Lectura automática desactivada" }
+                    if (matches("idioma espanol lenguaje voz")) SettingRow(Icons.Filled.Language, SAmber, "Idioma", "De la interfaz y de la voz", "Español", border, onClick = { toast = "Idioma: Español" })
                     Column(Modifier.fillMaxWidth().padding(14.dp)) {
                         Text("Frase de prueba: «Hola, soy Dora. Te leo las respuestas sin usar internet.»", color = SGray, fontSize = 13.sp, lineHeight = 19.sp)
                         Spacer(Modifier.height(12.dp))
@@ -154,20 +154,20 @@ fun AjustesIaLocal(
                     }
                 }
                 if (privacyVisible) SettingsSection("Privacidad", STeal, surface, border) {
-                    SettingSwitch(Icons.Filled.WifiOff, STeal, "Modo sin internet", "La app no hace ninguna conexión de red", offline, accent) { offline = it; toast = if (it) "Modo sin internet activado" else "Ojo: la app podrá conectarse a la red" }
-                    SettingSwitch(Icons.Filled.Save, SBlue, "Guardar historial de chats", "Las conversaciones quedan en este teléfono", history, accent) { history = it; toast = if (it) "Historial activado" else "Los chats nuevos no se guardarán" }
-                    SettingSwitch(Icons.Filled.Lock, SViolet, "Cifrar chats en el dispositivo", "Protegidos con la clave del propio teléfono", encrypt, accent) { encrypt = it; toast = if (it) "Chats cifrados en el dispositivo" else "Cifrado desactivado" }
-                    SettingRow(Icons.Filled.Analytics, SGray2, "Telemetría", "No se recopila ningún dato de uso", "Desactivada", border, onClick = {})
+                    if (matches("modo sin internet offline red datos conexion")) SettingSwitch(Icons.Filled.WifiOff, STeal, "Modo sin internet", "La app no hace ninguna conexión de red", offline, accent) { offline = it; toast = if (it) "Modo sin internet activado" else "Ojo: la app podrá conectarse a la red" }
+                    if (matches("guardar historial chats conversaciones")) SettingSwitch(Icons.Filled.Save, SBlue, "Guardar historial de chats", "Las conversaciones quedan en este teléfono", history, accent) { history = it; toast = if (it) "Historial activado" else "Los chats nuevos no se guardarán" }
+                    if (matches("cifrar chats cifrado seguridad clave dispositivo")) SettingSwitch(Icons.Filled.Lock, SViolet, "Cifrar chats en el dispositivo", "Protegidos con la clave del propio teléfono", encrypt, accent) { encrypt = it; toast = if (it) "Chats cifrados en el dispositivo" else "Cifrado desactivado" }
+                    if (matches("telemetria estadisticas rastreo seguimiento datos")) SettingRow(Icons.Filled.Analytics, SGray2, "Telemetría", "No se recopila ningún dato de uso", "Desactivada", border, onClick = {})
                 }
                 if (storageVisible) SettingsSection("Almacenamiento", SAmber, surface, border) {
                     StorageBreakdown()
-                    SettingRow(Icons.Filled.Folder, SViolet, "Gestionar modelos descargados", "5 modelos · 9,2 GB en total", border = border, chevron = true, onClick = onOpenModels)
-                    SettingRow(Icons.Filled.DeleteSweep, SAmber, "Borrar caché", "Libera 112 MB de archivos temporales", "112 MB", border, onClick = { toast = "La limpieza de caché aún no está conectada" })
-                    SettingRow(Icons.Filled.FileDownload, STeal, "Exportar chats", "Guarda una copia de tus conversaciones", border = border, chevron = true, onClick = { toast = "La exportación de chats aún no está conectada" })
-                    SettingRow(Icons.Filled.DeleteForever, SRed, "Borrar todos los chats", "Se elimina el historial completo, sin vuelta atrás", border = border, danger = true, onClick = { sheet = "delete" })
+                    if (matches("gestionar modelos descargados borrar modelo espacio")) SettingRow(Icons.Filled.Folder, SViolet, "Gestionar modelos descargados", "5 modelos · 9,2 GB en total", border = border, chevron = true, onClick = onOpenModels)
+                    if (matches("borrar cache limpiar temporal espacio")) SettingRow(Icons.Filled.DeleteSweep, SAmber, "Borrar caché", "Libera 112 MB de archivos temporales", "112 MB", border, onClick = { toast = "La limpieza de caché aún no está conectada" })
+                    if (matches("exportar chats copia respaldo descargar historial")) SettingRow(Icons.Filled.FileDownload, STeal, "Exportar chats", "Guarda una copia de tus conversaciones", border = border, chevron = true, onClick = { toast = "La exportación de chats aún no está conectada" })
+                    if (matches("borrar todos los chats eliminar historial peligro")) SettingRow(Icons.Filled.DeleteForever, SRed, "Borrar todos los chats", "Se elimina el historial completo, sin vuelta atrás", border = border, danger = true, onClick = { sheet = "delete" })
                 }
                 if (appearanceVisible) SettingsSection("Apariencia", SBlue, surface, border) {
-                    SettingSegment(Icons.Filled.DarkMode, SBlue, "Tema", "AMOLED apaga los píxeles y ahorra batería", listOf("AMOLED negro", "Oscuro"), if (darkTheme) "Oscuro" else "AMOLED negro", accent) { darkTheme = it == "Oscuro"; toast = if (darkTheme) "Tema oscuro" else "Tema AMOLED negro" }
+                    if (matches("tema amoled negro oscuro apariencia pantalla")) SettingSegment(Icons.Filled.DarkMode, SBlue, "Tema", "AMOLED apaga los píxeles y ahorra batería", listOf("AMOLED negro", "Oscuro"), if (darkTheme) "Oscuro" else "AMOLED negro", accent) { darkTheme = it == "Oscuro"; toast = if (darkTheme) "Tema oscuro" else "Tema AMOLED negro" }
                     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SettingIcon(SPink, Icons.Filled.Palette); Spacer(Modifier.width(12.dp))
@@ -184,13 +184,13 @@ fun AjustesIaLocal(
                             }
                         }
                     }
-                    SettingSlider(Icons.Filled.FormatSize, SGreen, "Tamaño de texto", "Así se verá el texto de la app", textScale, .85f, 1.2f, "A", "A", accent, { textScale = it }, { (it * 100).toInt().toString() + "%" })
-                    SettingSwitch(Icons.Filled.Animation, SAmber, "Animaciones", "Halo girando, transiciones y efectos", animations, accent) { animations = it; toast = if (it) "Animaciones activadas" else "Animaciones desactivadas" }
+                    if (matches("tamano de texto letra fuente grande pequeno")) SettingSlider(Icons.Filled.FormatSize, SGreen, "Tamaño de texto", "Así se verá el texto de la app", textScale, .85f, 1.2f, "A", "A", accent, { textScale = it }, { (it * 100).toInt().toString() + "%" })
+                    if (matches("animaciones movimiento efectos transiciones")) SettingSwitch(Icons.Filled.Animation, SAmber, "Animaciones", "Halo girando, transiciones y efectos", animations, accent) { animations = it; toast = if (it) "Animaciones activadas" else "Animaciones desactivadas" }
                 }
                 if (aboutVisible) SettingsSection("Acerca de", SGray, surface, border) {
-                    SettingRow(Icons.Filled.Info, SGray2, "Versión de la app", "IA local para Android", "1.0.0", border, mono = true, onClick = {})
-                    SettingRow(Icons.Filled.Description, STeal, "Licencias", "Kokoro-82M y modelos, Apache-2.0", border = border, chevron = true, onClick = { sheet = "licenses" })
-                    SettingRow(Icons.Filled.RestartAlt, SRed, "Restablecer ajustes", "Vuelve a los valores de fábrica. Tus chats no se tocan", border = border, danger = true, onClick = { sheet = "reset" })
+                    if (matches("version app acerca de informacion")) SettingRow(Icons.Filled.Info, SGray2, "Versión de la app", "IA local para Android", "1.0.0", border, mono = true, onClick = {})
+                    if (matches("licencias kokoro apache codigo abierto legal")) SettingRow(Icons.Filled.Description, STeal, "Licencias", "Kokoro-82M y modelos, Apache-2.0", border = border, chevron = true, onClick = { sheet = "licenses" })
+                    if (matches("restablecer ajustes fabrica valores predeterminados reiniciar")) SettingRow(Icons.Filled.RestartAlt, SRed, "Restablecer ajustes", "Vuelve a los valores de fábrica. Tus chats no se tocan", border = border, danger = true, onClick = { sheet = "reset" })
                 }
                 if (query.isNotBlank() && !(modelVisible || voiceVisible || privacyVisible || storageVisible || appearanceVisible || aboutVisible)) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
