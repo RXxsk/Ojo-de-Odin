@@ -44,6 +44,22 @@ class McpInputSchemaValidatorTest {
     }
 
     @Test
+    fun rejectsMalformedRemoteSchemaDefinitions() {
+        assertThrows(IllegalArgumentException::class.java) {
+            McpInputSchemaValidator.validate(
+                """{"type":"object","properties":{"name":{"type":"unsupported"}}}""",
+                """{"name":"odin"}"""
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            McpInputSchemaValidator.validate(
+                """{"type":"object","maxLength":"unbounded"}""",
+                """{}"""
+            )
+        }
+    }
+
+    @Test
     fun rejectsUnsupportedValidationKeywords() {
         assertThrows(IllegalArgumentException::class.java) {
             McpInputSchemaValidator.validate(
