@@ -160,7 +160,17 @@ class McpClientManager(context: Context) {
             approvedSession.state != McpConnectionState.READY) {
             return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
         }
-        // One-shot ALLOW exists only in this call; persistent ASK/DENY remains unchanged.
+        // Re-read persistent policy after the prompt: a concurrent DENY must win.
+        when (permissionStore.get(toolId)) {
+            PermissionEffect.DENY -> return ToolExecutionResult.Rejected(
+                com.avambella.localai.agent.ToolRejection.PERMISSION_DENIED
+            )
+            PermissionEffect.ALLOW -> return approvedDispatcher.execute(
+                toolId, argumentsJson, permissionStore.policy()
+            )
+            PermissionEffect.ASK -> Unit
+        }
+        // One-shot ALLOW exists only in this call; persistent ASK remains unchanged.
         return approvedDispatcher.execute(
             toolId,
             argumentsJson,
