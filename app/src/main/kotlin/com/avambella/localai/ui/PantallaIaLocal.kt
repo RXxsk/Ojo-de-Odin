@@ -249,7 +249,8 @@ fun PantallaIaLocal(
     onSeleccionarModelo: (ModeloLocal) -> Unit = {},
     onIniciarGrabacion: () -> Unit = {},
     onDetenerGrabacion: () -> Unit = {},
-    onLeerRespuesta: (String) -> Unit = {}
+    onLeerRespuesta: (String) -> Unit = {},
+    onOpenSettings: () -> Unit = {}
 ) {
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -343,7 +344,8 @@ fun PantallaIaLocal(
                     modelo = modelo,
                     acento = acento,
                     onNuevoChat = ::nuevoChat,
-                    onElegirChat = { alcance.launch { estadoCajon.close() } }
+                    onElegirChat = { alcance.launch { estadoCajon.close() } },
+                    onOpenSettings = { alcance.launch { estadoCajon.close() }; onOpenSettings() }
                 )
             }
         ) {
@@ -1211,7 +1213,8 @@ private fun CajonHistorial(
     modelo: ModeloLocal,
     acento: Color,
     onNuevoChat: () -> Unit,
-    onElegirChat: () -> Unit
+    onElegirChat: () -> Unit,
+    onOpenSettings: () -> Unit = {}
 ) {
     var busqueda by remember { mutableStateOf("") }
 
@@ -1272,7 +1275,7 @@ private fun CajonHistorial(
                     Text(modelo.nombre, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text("Motor de IA pendiente de integración", fontSize = 11.sp, color = Gris)
                 }
-                IconButton(onClick = { /* TODO: ajustes */ }, modifier = Modifier.size(38.dp)) {
+                IconButton(onClick = onOpenSettings, modifier = Modifier.size(38.dp)) {
                     Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Gris, modifier = Modifier.size(20.dp))
                 }
             }
