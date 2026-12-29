@@ -264,7 +264,9 @@ fun OdinRoot() {
                 if (elegido.remoteProviderId != null) {
                     scope.launch {
                         val configured = withContext(Dispatchers.IO) { providerRegistry.get(elegido.remoteProviderId) }
-                        onComplete(configured?.enabled == true && configured.models.any { it.id == elegido.remoteModelId })
+                        val valid = configured?.enabled == true && configured.models.any { it.id == elegido.remoteModelId }
+                        if (valid) withContext(Dispatchers.IO) { NativeLlama.unloadModel() }
+                        onComplete(valid)
                     }
                 } else if (path == null || importandoModelo) {
                     onComplete(false)
