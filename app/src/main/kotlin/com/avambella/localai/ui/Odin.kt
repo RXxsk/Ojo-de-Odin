@@ -331,7 +331,7 @@ fun Odin(
 
         LaunchedEffect(modelosIniciales) {
             modelos = modelosIniciales
-            modelosIniciales.firstOrNull { it.descargado }?.let { modelo = it }
+            modelo = modelosIniciales.firstOrNull { it.descargado } ?: modeloPendiente
         }
 
         val acento by animateColorAsState(modelo.color, label = "acento")
