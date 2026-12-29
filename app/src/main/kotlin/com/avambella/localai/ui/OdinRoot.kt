@@ -122,13 +122,15 @@ fun OdinRoot() {
                     onComplete(false)
                 } else {
                     scope.launch(Dispatchers.IO) {
-                        val success = NativeLlama.generate(
+                        DeviceMonitor.beginGeneration()
+                        val success = try { NativeLlama.generate(
                             prompt = texto,
                             maxTokens = 192
                         ) { fragment ->
+                            DeviceMonitor.recordGeneratedToken()
                             mainHandler.post { onToken(fragment) }
                             true
-                        }
+                        } } finally { DeviceMonitor.endGeneration() }
                         mainHandler.post { onComplete(success) }
                     }
                 }
