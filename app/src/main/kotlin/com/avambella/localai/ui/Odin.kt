@@ -283,7 +283,8 @@ fun Odin(
     modifier: Modifier = Modifier,
     modelosIniciales: List<ModeloLocal> = listOf(modeloPendiente),
     mensajesIniciales: List<Mensaje> = emptyList(),
-    onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal) -> Unit = { _, _, _ -> },
+    onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal, onToken: (String) -> Unit, onComplete: (Boolean) -> Unit) -> Unit = { _, _, _, _, onComplete -> onComplete(false) },
+    onCancelarGeneracion: () -> Unit = {},
     onAdjuntar: (TipoAdjunto) -> Unit = {},
     onSeleccionarModelo: (ModeloLocal) -> Unit = {},
     onImportarModelo: () -> Unit = {},
@@ -358,20 +359,49 @@ fun Odin(
             if (!modelo.descargado) return
             if (limpio.isEmpty() && adjuntos.isEmpty()) return
             val adjuntosEnviados = adjuntos
+            val respuestaId = System.nanoTime() + 1L
             mensajes = mensajes + Mensaje(
                 id = System.nanoTime(),
                 rol = Rol.Usuario,
                 texto = limpio,
                 adjuntos = adjuntosEnviados
+            ) + Mensaje(
+                id = respuestaId,
+                rol = Rol.Ia,
+                texto = "",
+                modeloNombre = modelo.nombre,
+                accionIa = AccionIa.Pensando
             )
             texto = ""
             adjuntos = emptyList()
-            onEnviarMensaje(limpio, adjuntosEnviados, modelo)
-
-
+            generando = true
+            onEnviarMensaje(
+                limpio,
+                adjuntosEnviados,
+                modelo,
+                { fragmento ->
+                    mensajes = mensajes.map { mensaje ->
+                        if (mensaje.id == respuestaId) mensaje.copy(
+                            texto = mensaje.texto + fragmento,
+                            accionIa = AccionIa.Respondiendo
+                        ) else mensaje
+                    }
+                },
+                { correcto ->
+                    generando = false
+                    trabajoGeneracion = null
+                    mensajes = mensajes.map { mensaje ->
+                        if (mensaje.id == respuestaId && !correcto) mensaje.copy(
+                            texto = if (mensaje.texto.isBlank()) "No se pudo completar la generación. Revisa el modelo GGUF e inténtalo de nuevo." else mensaje.texto,
+                            accionIa = AccionIa.Error
+                        ) else if (mensaje.id == respuestaId) mensaje.copy(accionIa = AccionIa.Listo) else mensaje
+                    }
+                }
+            )
         }
 
         fun detenerGeneracion() {
+            onCancelarGeneracion()
             trabajoGeneracion?.cancel()
             trabajoGeneracion = null
             generando = false
