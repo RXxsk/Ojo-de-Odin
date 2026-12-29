@@ -358,7 +358,9 @@ fun PantallaIaLocal(
             alcance.launch { estadoCajon.close() }
         }
 
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         ModalNavigationDrawer(
+            modifier = Modifier.widthIn(max = 430.dp).fillMaxHeight(),
             drawerState = estadoCajon,
             drawerContent = {
                 CajonHistorial(
@@ -391,7 +393,7 @@ fun PantallaIaLocal(
                     LazyColumn(
                         state = estadoLista,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(start = 14.dp, top = 6.dp, end = 14.dp, bottom = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
                         item(key = "welcome") { Bienvenida(acento = acento, onSugerencia = { enviar(it) }) }
@@ -497,6 +499,7 @@ fun PantallaIaLocal(
                     onDescargar = { /* Gestor de modelos pendiente de integración. */ }
                 )
             }
+        }
         }
     }
 }
