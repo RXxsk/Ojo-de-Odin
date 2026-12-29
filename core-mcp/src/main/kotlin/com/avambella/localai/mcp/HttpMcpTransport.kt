@@ -73,7 +73,7 @@ class HttpMcpTransport(
                 connection.disconnect()
             }
         }
-        pendingResponse = response
+        pendingResponse = response.takeIf { it.isNotBlank() }
     }
 
     override suspend fun receive(): String {
