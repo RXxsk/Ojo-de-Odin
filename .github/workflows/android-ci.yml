@@ -31,8 +31,6 @@ jobs:
           java-version: '17'
 
       # GitHub-hosted Ubuntu images already contain the Android SDK.
-      # Avoid setup-android's legacy "sdkmanager tools" call (removed from
-      # current Android command-line repositories).
       - name: Configure Android SDK
         shell: bash
         run: |
@@ -51,7 +49,13 @@ jobs:
 
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+
+          # sdkmanager may close stdin after accepting all licenses. Disable
+          # pipefail only for this pipeline so yes(1)'s SIGPIPE is not fatal.
+          set +o pipefail
           yes | "$SDKMANAGER" --licenses
+          set -o pipefail
+
           "$SDKMANAGER" --install \
             "platform-tools" \
             "platforms;android-36" \
