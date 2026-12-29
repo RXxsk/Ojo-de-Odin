@@ -82,7 +82,7 @@ internal object DeviceMonitor {
         val values = File("/proc/stat").useLines { lines ->
             val fields = lines.first().trim().split(Regex("\\s+")).drop(1).map(String::toLong)
             val idle = fields.getOrElse(3) { 0L } + fields.getOrElse(4) { 0L }
-            idle to fields.sum()
+            idle to fields.take(8).sum()
         }
         val previous = previousCpu
         previousCpu = values
