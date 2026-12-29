@@ -1,6 +1,6 @@
 # Ojo de Odín — sistema visual de interfaz
 
-Este documento conserva las reglas visuales extraídas de los dos HTML de referencia. Es la fuente de verdad para las pantallas Android nativas; no se debe reinterpretar ni sustituir por un estilo distinto.
+Este documento conserva las reglas visuales extraídas de `Home.html` y `Ajustes de IA local.html`. Es la fuente de verdad para las pantallas Android nativas; no se debe reinterpretar ni sustituir por un estilo distinto.
 
 ## Principios
 - Implementación Android 100% nativa con Kotlin y Jetpack Compose. Prohibido usar WebView para estas pantallas.
@@ -42,24 +42,25 @@ Tema oscuro alternativo: fondo #121214, superficies #1A1A1C / #222224 / #2A2A2C,
 - Ancho máximo de contenido: 430 dp, centrado en pantallas más anchas.
 - Cabecera de Chat: padding superior 12 dp y laterales 14 dp; controles 44×44 dp; selector de modelo 44 dp de alto; separación 10 dp.
 - Cabecera de Ajustes: laterales 16 dp, parte superior 16 dp; buscador 44 dp de alto y radio 14 dp.
-- Tarjeta de estado: radio 22 dp, padding 18 dp, borde 1 dp; orbe 54 dp; estadísticas en 3 columnas.
+- Tarjeta de estado: radio 22 dp, padding 18 dp, borde 1 dp; indicador gráfico de 54 dp; estadísticas en 3 columnas.
 - Tarjetas y filas: radio general 18 dp; filas con padding vertical 13 dp y horizontal 14 dp; icono 36×36 dp con radio 11 dp; separadores alineados a 62 dp.
 - Segmentos: radio exterior 14 dp, padding 3 dp; controles 38 dp de alto y radio 11 dp.
 - Sugerencias: cuadrícula 2 columnas, gap 10 dp, mínimo 92 dp, padding 14 dp, radio 18 dp.
-- Orbe de bienvenida: 104×104 dp; núcleo 52 dp; aro giratorio y aro discontinuo.
+- Logo de bienvenida: `icon/ojo-de-odin-icono-animado.svg`, 104×104 dp; renderizado local en Android.
 - Composer: radio 26 dp, padding 10 dp; botones circulares 40×40 dp; gap 8 dp.
 - Hojas inferiores: radio superior 24 dp, máximo 86% de altura, padding horizontal 16 dp.
 - Drawer de historial: ancho min(84%, 320 dp).
 
 ## Movimiento y estados
-- Aro del orbe: giro lineal de 6 s; aro interior discontinuo de 14 s en sentido inverso.
-- Núcleo: pulso suave de aproximadamente 3.2 s.
+- Logo de bienvenida: movimiento nativo suave de rotación y pulso, sin depender de red ni WebView.
+- Avatares de respuesta: 64×64 dp; cada `Mensaje` usa `AccionIa` para seleccionar una de las variantes de `character-crow`.
 - Hojas y drawer: transición aproximada de 320 ms con curva de salida suave.
 - Feedback de interacción: cambios sutiles de superficie/borde y escala al presionar; no añadir animaciones nuevas si no están en el diseño.
 - El ajuste “Animaciones” debe desactivar los movimientos y transiciones decorativas.
 
 ## Reglas de fidelidad
 1. No añadir barras, botones, etiquetas, chips ni encabezados que no existan en los HTML.
+- El avatar de cada respuesta debe corresponder al estado real informado por el motor (`AccionIa`); no inferir que la IA está buscando, programando o calculando si el motor no lo reporta.
 2. No cambiar el orden de secciones o controles.
 3. Mantener los textos del diseño, salvo cuando una función real requiera un estado honesto y explícito.
 4. Los valores de ejemplo del HTML son datos de maqueta; no presentarlos como telemetría real del dispositivo.
