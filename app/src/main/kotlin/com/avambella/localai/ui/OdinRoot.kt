@@ -36,6 +36,7 @@ fun OdinRoot() {
     var conversationLoaded by remember { mutableStateOf(false) }
     var initialMessages by remember { mutableStateOf(emptyList<Mensaje>()) }
     var activeConversationId by remember { mutableStateOf<String?>(null) }
+    var conversations by remember { mutableStateOf(emptyList<com.avambella.localai.app.ConversationStore.Conversation>()) }
     var saveConversationJob by remember { mutableStateOf<Job?>(null) }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val screen = remember { mutableStateOf("chat") }
@@ -95,6 +96,7 @@ fun OdinRoot() {
     LaunchedEffect(Unit) {
         val conversationId = withContext(Dispatchers.IO) { conversationStore.ensureConversation() }
         activeConversationId = conversationId
+        conversations = withContext(Dispatchers.IO) { conversationStore.listConversations() }
         val savedMessages = withContext(Dispatchers.IO) { conversationStore.loadMessages(conversationId) }
         initialMessages = savedMessages.map { saved ->
             Mensaje(
@@ -134,6 +136,32 @@ fun OdinRoot() {
         else -> Odin(
             modelosIniciales = modelos,
             mensajesIniciales = initialMessages,
+            conversaciones = conversations,
+            conversacionActivaId = activeConversationId,
+            onCreateConversation = {
+                scope.launch {
+                    val id = withContext(Dispatchers.IO) { conversationStore.createConversation() }
+                    activeConversationId = id
+                    initialMessages = emptyList()
+                    conversations = withContext(Dispatchers.IO) { conversationStore.listConversations() }
+                }
+            },
+            onSelectConversation = { id ->
+                scope.launch {
+                    val saved = withContext(Dispatchers.IO) { conversationStore.loadMessages(id) }
+                    activeConversationId = id
+                    initialMessages = saved.map { message ->
+                        Mensaje(
+                            id = message.id,
+                            rol = if (message.role == "user") Rol.Usuario else Rol.Ia,
+                            texto = message.text,
+                            modeloNombre = message.modelName,
+                            accionIa = AccionIa.Listo
+                        )
+                    }
+                    conversations = withContext(Dispatchers.IO) { conversationStore.listConversations() }
+                }
+            },
             onMessagesChanged = { changed ->
                 saveConversationJob?.cancel()
                 saveConversationJob = scope.launch {
@@ -148,6 +176,7 @@ fun OdinRoot() {
                                     modelName = message.modeloNombre
                                 )
                             })
+                            conversations = conversationStore.listConversations()
                         }
                     }
                 }
