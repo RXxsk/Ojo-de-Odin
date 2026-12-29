@@ -37,6 +37,11 @@ internal object DeviceMonitor {
     }
 
     fun endGeneration() {
+        val started = generationStartedAt
+        if (started != 0L) {
+            val elapsed = (android.os.SystemClock.elapsedRealtime() - started).coerceAtLeast(1L)
+            generationRate = generatedTokens.get() * 1000f / elapsed
+        }
         generationStartedAt = 0L
     }
 
