@@ -35,6 +35,7 @@ fun OdinRoot() {
     val scope = rememberCoroutineScope()
     var conversationLoaded by remember { mutableStateOf(false) }
     var initialMessages by remember { mutableStateOf(emptyList<Mensaje>()) }
+    var activeConversationId by remember { mutableStateOf<String?>(null) }
     var saveConversationJob by remember { mutableStateOf<Job?>(null) }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val screen = remember { mutableStateOf("chat") }
@@ -92,7 +93,9 @@ fun OdinRoot() {
     }
 
     LaunchedEffect(Unit) {
-        val savedMessages = withContext(Dispatchers.IO) { conversationStore.loadMessages() }
+        val conversationId = withContext(Dispatchers.IO) { conversationStore.ensureConversation() }
+        activeConversationId = conversationId
+        val savedMessages = withContext(Dispatchers.IO) { conversationStore.loadMessages(conversationId) }
         initialMessages = savedMessages.map { saved ->
             Mensaje(
                 id = saved.id,
@@ -136,14 +139,16 @@ fun OdinRoot() {
                 saveConversationJob = scope.launch {
                     delay(450)
                     withContext(Dispatchers.IO) {
-                        conversationStore.replaceMessages(changed.map { message ->
-                            com.avambella.localai.app.ConversationStore.Message(
-                                id = message.id,
-                                role = if (message.rol == Rol.Usuario) "user" else "assistant",
-                                text = message.texto,
-                                modelName = message.modeloNombre
-                            )
-                        })
+                        activeConversationId?.let { conversationId ->
+                            conversationStore.replaceMessages(conversationId, changed.map { message ->
+                                com.avambella.localai.app.ConversationStore.Message(
+                                    id = message.id,
+                                    role = if (message.rol == Rol.Usuario) "user" else "assistant",
+                                    text = message.texto,
+                                    modelName = message.modeloNombre
+                                )
+                            })
+                        }
                     }
                 }
             },
