@@ -174,4 +174,22 @@ class AgentContractsTest {
     }
 
 
+    @Test
+    fun providerToolContractsBoundNamesDescriptionsAndSchemas() {
+        val tool = ProviderTool("lookup_weather", "Look up weather", """{"type":"object"}""")
+        assertEquals("lookup_weather", tool.name)
+        assertThrows(IllegalArgumentException::class.java) {
+            ProviderTool("invalid name", "Description", """{"type":"object"}""")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ProviderTool("lookup", " ", """{"type":"object"}""")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ProviderToolCall("", "lookup", "{}")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ProviderToolCall("call-1", "lookup", "x".repeat(64 * 1024 + 1))
+        }
+    }
+
 }
