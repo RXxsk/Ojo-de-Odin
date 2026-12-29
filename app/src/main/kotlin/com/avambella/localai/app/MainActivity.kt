@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,7 +48,7 @@ class MainActivity : ComponentActivity() {
                                 assetPath = "icon/ojo-de-odin-logo-animado.svg",
                                 contentDescription = "Animación de inicio de Ojo de Odín",
                                 modifier = Modifier.size(300.dp),
-                                animated = true
+                                startupAnimation = true
                             )
                         }
                     }
