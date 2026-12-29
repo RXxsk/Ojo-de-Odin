@@ -223,6 +223,24 @@ data class Mensaje(
     val modeloNombre: String? = null
 )
 
+private val mensajesDeEjemplo = listOf(
+    Mensaje(
+        id = -2L,
+        rol = Rol.Usuario,
+        texto = "Revisa el ZIP y dime cómo arranco el proyecto. La foto es del error que me sale.",
+        adjuntos = listOf(
+            Adjunto(TipoAdjunto.Zip, "proyecto.zip", "12,4 MB · 48 archivos"),
+            Adjunto(TipoAdjunto.Fotos, "foto.jpg", "2,1 MB · 4032 × 3024")
+        )
+    ),
+    Mensaje(
+        id = -1L,
+        rol = Rol.Ia,
+        texto = "Es un proyecto web pequeño. Para arrancarlo:\n\n• Descomprime proyecto.zip y entra a la carpeta.\n• Instala las dependencias una sola vez.\n• Levanta el servidor local y abre el navegador.\n\nTerminal:\n# dentro de la carpeta del proyecto\ncd proyecto\nnpm install\nnpm run dev\n# localhost:3000\n\nY el error de la foto es porque falta instalar dependencias: con el segundo comando se resuelve.",
+        modeloNombre = "Qwen 2.5 · 7B"
+    )
+)
+
 private val modeloPendiente = ModeloLocal(
     id = "motor-local-pendiente",
     nombre = "Motor IA no conectado",
@@ -244,7 +262,7 @@ private val modeloPendiente = ModeloLocal(
 fun PantallaIaLocal(
     modifier: Modifier = Modifier,
     modelosIniciales: List<ModeloLocal> = listOf(modeloPendiente),
-    mensajesIniciales: List<Mensaje> = emptyList(),
+    mensajesIniciales: List<Mensaje> = mensajesDeEjemplo,
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal) -> Unit = { _, _, _ -> },
     onAdjuntar: (TipoAdjunto) -> Unit = {},
     onSeleccionarModelo: (ModeloLocal) -> Unit = {},
@@ -277,6 +295,7 @@ fun PantallaIaLocal(
         var modelos by remember { mutableStateOf(modelosIniciales) }
         var modelo by remember { mutableStateOf(modelosIniciales.firstOrNull { it.descargado } ?: modelosIniciales.firstOrNull() ?: modeloPendiente) }
         var mensajes by remember { mutableStateOf(mensajesIniciales) }
+        var primeraCarga by remember { mutableStateOf(true) }
         var texto by remember { mutableStateOf("") }
         var adjuntos by remember { mutableStateOf<List<Adjunto>>(emptyList()) }
         var mostrarAdjuntar by remember { mutableStateOf(false) }
@@ -304,7 +323,8 @@ fun PantallaIaLocal(
 
         // Desplaza la conversación al final cuando llega un mensaje
         LaunchedEffect(mensajes.size, mensajes.lastOrNull()?.texto?.length) {
-            if (mensajes.isNotEmpty()) estadoLista.animateScrollToItem(mensajes.lastIndex)
+            if (primeraCarga) primeraCarga = false
+            else if (mensajes.isNotEmpty()) estadoLista.animateScrollToItem(estadoLista.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
         }
 
         fun enviar(textoBruto: String) {
@@ -368,25 +388,20 @@ fun PantallaIaLocal(
                 FranjaEstadoLocal(modelo = modelo, acento = acento)
 
                 Box(modifier = Modifier.weight(1f)) {
-                    if (mensajes.isEmpty()) {
-                        Bienvenida(
-                            acento = acento,
-                            onSugerencia = { enviar(it) }
-                        )
-                    } else {
-                        LazyColumn(
-                            state = estadoLista,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(18.dp)
-                        ) {
-                            items(mensajes, key = { it.id }) { mensaje ->
+                    LazyColumn(
+                        state = estadoLista,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
+                        item(key = "welcome") { Bienvenida(acento = acento, onSugerencia = { enviar(it) }) }
+                        if (mensajes.isNotEmpty()) item(key = "conversation-separator") { SeparadorConversacion() }
+                        items(mensajes, key = { it.id }) { mensaje ->
+                            Box(Modifier.padding(bottom = 18.dp)) {
                                 BurbujaMensaje(mensaje = mensaje, acento = acento, onLeerRespuesta = onLeerRespuesta)
                             }
-                            if (generando && mensajes.lastOrNull()?.rol == Rol.Usuario) {
-                                item { IndicadorPensando(acento = acento) }
-                            }
                         }
+                        if (generando && mensajes.lastOrNull()?.rol == Rol.Usuario) item { IndicadorPensando(acento = acento) }
                     }
                 }
 
@@ -591,7 +606,7 @@ private fun Bienvenida(acento: Color, onSugerencia: (String) -> Unit) {
         Sugerencia("Analiza una foto", "Describe lo que se ve en la imagen", Icons.Filled.Image, Color(0xFF3EA6FF))
     )
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(22.dp))
@@ -666,6 +681,15 @@ private fun Orbe(acento: Color) {
                 .clip(CircleShape)
                 .background(Brush.radialGradient(listOf(Color.White, acento, Negro)))
         )
+    }
+}
+
+@Composable
+private fun SeparadorConversacion() {
+    Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f), color = Borde)
+        Text("CONVERSACIÓN DE EJEMPLO", modifier = Modifier.padding(horizontal = 12.dp), color = Color(0xFF5C5C60), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = .4.sp)
+        HorizontalDivider(Modifier.weight(1f), color = Borde)
     }
 }
 
