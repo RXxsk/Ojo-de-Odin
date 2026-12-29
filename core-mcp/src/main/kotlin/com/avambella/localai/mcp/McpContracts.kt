@@ -28,6 +28,23 @@ object McpEndpointPolicy {
     }
 }
 
+
+/** Stable, bounded permission identifier for an MCP tool. */
+object McpToolIdentity {
+    fun permissionId(serverId: String, toolName: String): String {
+        require(serverId.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")))
+        require(toolName.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$")))
+        val raw = "$serverId/$toolName"
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(raw.toByteArray(Charsets.UTF_8))
+            .take(12)
+            .joinToString("") { "%02x".format(it) }
+        val readableServer = serverId.take(24)
+        val readableTool = toolName.take(48)
+        return "mcp:$readableServer/$readableTool-$digest"
+    }
+}
+
 data class McpServerConfig(
     val id: String,
     val name: String,
