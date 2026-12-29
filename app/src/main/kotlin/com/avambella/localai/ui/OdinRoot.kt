@@ -61,7 +61,7 @@ fun OdinRoot() {
                         NativeLlama.loadModel(stored.path, contextSize = 1024)
                     }
                     if (loaded) {
-                        modelos = listOf(toUiModel(stored))
+                        modelos = listOf(toUiModel(stored)) + modelos.filterNot { it.id == stored.id }
                         Toast.makeText(context, "Modelo GGUF cargado correctamente", Toast.LENGTH_LONG).show()
                     } else {
                         modelos = emptyList()
@@ -87,12 +87,14 @@ fun OdinRoot() {
 
     LaunchedEffect(Unit) {
         val storedModels = repository.findStoredModels()
+        val availableModels = storedModels.map(::toUiModel)
         for (stored in storedModels) {
             val loaded = withContext(Dispatchers.IO) {
                 NativeLlama.loadModel(stored.path, contextSize = 1024)
             }
             if (loaded) {
-                modelos = listOf(toUiModel(stored))
+                val active = toUiModel(stored)
+                modelos = listOf(active) + availableModels.filterNot { it.id == active.id }
                 break
             }
         }
@@ -112,6 +114,27 @@ fun OdinRoot() {
             onImportarModelo = {
                 if (!importandoModelo) modelPicker.launch(arrayOf("*/*"))
             },
+            onSeleccionarModelo = { elegido, onComplete ->
+                val path = elegido.archivoPath
+                if (path == null || importandoModelo) {
+                    onComplete(false)
+                } else {
+                    scope.launch {
+                        importandoModelo = true
+                        try {
+                            val loaded = withContext(Dispatchers.IO) { NativeLlama.loadModel(path, contextSize = 1024) }
+                            if (loaded) Toast.makeText(context, "Modelo ${elegido.nombre} activado", Toast.LENGTH_SHORT).show()
+                            else Toast.makeText(context, "No se pudo cargar ${elegido.nombre}.", Toast.LENGTH_LONG).show()
+                            onComplete(loaded)
+                        } catch (error: Exception) {
+                            Toast.makeText(context, error.message ?: "No se pudo cambiar el modelo", Toast.LENGTH_LONG).show()
+                            onComplete(false)
+                        } finally {
+                            importandoModelo = false
+                        }
+                    }
+                }
+            },
             onDescargarModelo = { catalog, onProgress, onComplete ->
                 if (importandoModelo) {
                     onComplete(false)
@@ -122,7 +145,7 @@ fun OdinRoot() {
                             val stored = repository.downloadGguf(catalog.url, catalog.archivo, catalog.bytesEsperados, onProgress)
                             val loaded = withContext(Dispatchers.IO) { NativeLlama.loadModel(stored.path, contextSize = 1024) }
                             if (loaded) {
-                                modelos = listOf(toUiModel(stored, catalog))
+                                modelos = listOf(toUiModel(stored, catalog)) + modelos.filterNot { it.id == catalog.id }
                                 Toast.makeText(context, "${catalog.nombre} descargado y cargado", Toast.LENGTH_LONG).show()
                                 onComplete(true)
                             } else {
