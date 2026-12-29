@@ -87,7 +87,7 @@ fun OdinRoot() {
 
     LaunchedEffect(Unit) {
         val storedModels = repository.findStoredModels()
-        val availableModels = storedModels.map(::toUiModel)
+        val availableModels = storedModels.map { toUiModel(it) }
         for (stored in storedModels) {
             val loaded = withContext(Dispatchers.IO) {
                 NativeLlama.loadModel(stored.path, contextSize = 1024)
