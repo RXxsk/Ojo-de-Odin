@@ -145,7 +145,7 @@ fun AjustesIaLocal(
                     if (matches("velocidad de lectura voz hablar rapido lento")) SettingSlider(Icons.Filled.Speed, SBlue, "Velocidad de lectura", "Qué tan rápido lee Dora las respuestas", voiceSpeed, .5f, 1.5f, "0,5×", "1,5×", accent, { voiceSpeed = it }, { fmt(it, 1) + "×" })
                     if (matches("leer respuestas automaticamente voz automatica hablar sola")) SettingSwitch(Icons.Filled.VolumeUp, STeal, "Leer respuestas automáticamente", "Dora lee cada respuesta apenas termina de generarse", autoRead, accent) { autoRead = it; toast = if (it) "Dora leerá las respuestas sola" else "Lectura automática desactivada" }
                     if (matches("idioma espanol lenguaje voz")) SettingRow(Icons.Filled.Language, SAmber, "Idioma", "De la interfaz y de la voz", "Español", border, onClick = { toast = "Idioma: Español" })
-                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    if (matches("probar voz escuchar dora prueba audio")) Column(Modifier.fillMaxWidth().padding(14.dp)) {
                         Text("Frase de prueba: «Hola, soy Dora. Te leo las respuestas sin usar internet.»", color = SGray, fontSize = 13.sp, lineHeight = 19.sp)
                         Spacer(Modifier.height(12.dp))
                         Button(onClick = { toast = "La prueba de voz aún no está conectada" }, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black), shape = RoundedCornerShape(22.dp)) {
@@ -160,7 +160,7 @@ fun AjustesIaLocal(
                     if (matches("telemetria estadisticas rastreo seguimiento datos")) SettingRow(Icons.Filled.Analytics, SGray2, "Telemetría", "No se recopila ningún dato de uso", "Desactivada", border, onClick = {})
                 }
                 if (storageVisible) SettingsSection("Almacenamiento", SAmber, surface, border) {
-                    StorageBreakdown()
+                    if (matches("almacenamiento espacio uso gb modelos voz chats")) StorageBreakdown()
                     if (matches("gestionar modelos descargados borrar modelo espacio")) SettingRow(Icons.Filled.Folder, SViolet, "Gestionar modelos descargados", "5 modelos · 9,2 GB en total", border = border, chevron = true, onClick = onOpenModels)
                     if (matches("borrar cache limpiar temporal espacio")) SettingRow(Icons.Filled.DeleteSweep, SAmber, "Borrar caché", "Libera 112 MB de archivos temporales", "112 MB", border, onClick = { toast = "La limpieza de caché aún no está conectada" })
                     if (matches("exportar chats copia respaldo descargar historial")) SettingRow(Icons.Filled.FileDownload, STeal, "Exportar chats", "Guarda una copia de tus conversaciones", border = border, chevron = true, onClick = { toast = "La exportación de chats aún no está conectada" })
@@ -168,7 +168,7 @@ fun AjustesIaLocal(
                 }
                 if (appearanceVisible) SettingsSection("Apariencia", SBlue, surface, border) {
                     if (matches("tema amoled negro oscuro apariencia pantalla")) SettingSegment(Icons.Filled.DarkMode, SBlue, "Tema", "AMOLED apaga los píxeles y ahorra batería", listOf("AMOLED negro", "Oscuro"), if (darkTheme) "Oscuro" else "AMOLED negro", accent) { darkTheme = it == "Oscuro"; toast = if (darkTheme) "Tema oscuro" else "Tema AMOLED negro" }
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    if (matches("color de acento violeta rosa turquesa ambar azul personalizar")) Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             SettingIcon(SPink, Icons.Filled.Palette); Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
