@@ -77,4 +77,49 @@ class McpInputSchemaValidatorTest {
             )
         }
     }
+    @Test
+    fun rejectsRequiredPropertiesThatAreNotDeclared() {
+        assertThrows(IllegalArgumentException::class.java) {
+            McpInputSchemaValidator.validate(
+                """{"type":"object","properties":{},"required":["missing"]}""",
+                """{}"""
+            )
+        }
+    }
+
+    @Test
+    fun rejectsConstraintsAppliedToIncompatibleTypes() {
+        assertThrows(IllegalArgumentException::class.java) {
+            McpInputSchemaValidator.validate(
+                """{"type":"number","minLength":1}""",
+                """3"""
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            McpInputSchemaValidator.validate(
+                """{"type":"string","items":{"type":"string"}}""",
+                """"hello""""
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            McpInputSchemaValidator.validate(
+                """{"type":"array","maxItems":999999999999}""",
+                """[]"""
+            )
+        }
+    }
+
+    @Test
+    fun rejectsEmptyEnumAndNonFiniteNumericBounds() {
+        assertThrows(IllegalArgumentException::class.java) {
+            McpInputSchemaValidator.validate("""{"type":"string","enum":[]}""", """"odin"""")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            McpInputSchemaValidator.validate(
+                """{"type":"number","minimum":1e999}""",
+                """1"""
+            )
+        }
+    }
+
 }
