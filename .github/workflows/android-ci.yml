@@ -16,9 +16,9 @@ concurrency:
 
 jobs:
   build:
-    name: Build Android APK (Rust + Compose)
+    name: Build Android APK (Rust + llama.cpp + Compose)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
 
     steps:
       - name: Checkout source
@@ -60,7 +60,8 @@ jobs:
             "platform-tools" \
             "platforms;android-36" \
             "build-tools;36.0.0" \
-            "ndk;28.2.13676358"
+            "ndk;28.2.13676358" \
+            "cmake;3.22.1"
 
       - name: Set up Gradle 8.13 and build cache
         uses: gradle/actions/setup-gradle@v4
@@ -92,6 +93,7 @@ jobs:
           java -version
           gradle --version
           sdkmanager --list_installed
+          cmake --version
 
       - name: Assemble debug APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug
@@ -101,6 +103,21 @@ jobs:
         with:
           name: ojo-de-odin-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Verify packaged native libraries
+        run: |
+          set -euo pipefail
+          test -s app/src/main/jniLibs/arm64-v8a/libcore_ffi.so
+          test -s app/build/intermediates/merged_native_libs/debug/mergeDebugNativeLibs/out/lib/arm64-v8a/libodin_llama.so
+          echo "Rust JNI and llama.cpp JNI libraries are present."
+
+      - name: Upload llama.cpp JNI shared library
+        uses: actions/upload-artifact@v4
+        with:
+          name: ojo-de-odin-llama-arm64
+          path: app/build/intermediates/merged_native_libs/debug/mergeDebugNativeLibs/out/lib/arm64-v8a/libodin_llama.so
           if-no-files-found: error
           retention-days: 14
 
