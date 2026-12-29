@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.avambella.localai.app.LocalModelRepository
+import com.avambella.localai.app.agent.McpClientManager
 import com.avambella.localai.bridge.NativeLlama
 import com.avambella.localai.bridge.NativeCore
 import com.avambella.localai.agent.AndroidCredentialVault
@@ -42,6 +43,7 @@ fun OdinRoot() {
     val repository = remember(context) { LocalModelRepository(context) }
     val conversationStore = remember(context) { com.avambella.localai.app.ConversationStore(context) }
     val providerRegistry = remember(context) { ProviderRegistry(context) }
+    val mcpManager = remember(context) { McpClientManager(context) }
     val skillRepository = remember(context) { SkillRepository(context) }
     val credentialVault = remember(context) { AndroidCredentialVault(context) }
     val providerRouter = remember(context) { ProviderClientRouter(OpenAiCompatibleClient(credentialVault), RemoteProviderClient(credentialVault)) }
@@ -175,6 +177,7 @@ fun OdinRoot() {
     when (screen.value) {
         "settings" -> Ajustes(
             initialSheet = settingsInitialSheet,
+            mcpManager = mcpManager,
             onOpenChat = {
                 settingsInitialSheet = null
                 refreshRemoteModels()
