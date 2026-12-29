@@ -17,6 +17,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.avambella.localai.app.LocalModelRepository
 import com.avambella.localai.bridge.NativeLlama
+import com.avambella.localai.agent.AndroidCredentialVault
+import com.avambella.localai.agent.ApiProvider
+import com.avambella.localai.agent.OpenAiCompatibleClient
+import com.avambella.localai.agent.ProviderChatMessage
+import com.avambella.localai.agent.ProviderClientRouter
+import com.avambella.localai.agent.ProviderRegistry
+import com.avambella.localai.agent.RemoteProviderClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -32,6 +39,9 @@ fun OdinRoot() {
     val context = LocalContext.current
     val repository = remember(context) { LocalModelRepository(context) }
     val conversationStore = remember(context) { com.avambella.localai.app.ConversationStore(context) }
+    val providerRegistry = remember(context) { ProviderRegistry(context) }
+    val credentialVault = remember(context) { AndroidCredentialVault(context) }
+    val providerRouter = remember(context) { ProviderClientRouter(OpenAiCompatibleClient(credentialVault), RemoteProviderClient(credentialVault)) }
     val scope = rememberCoroutineScope()
     var conversationLoaded by remember { mutableStateOf(false) }
     var initialMessages by remember { mutableStateOf(emptyList<Mensaje>()) }
@@ -42,6 +52,7 @@ fun OdinRoot() {
     val screen = remember { mutableStateOf("chat") }
     var modelos by remember { mutableStateOf(emptyList<ModeloLocal>()) }
     var importandoModelo by remember { mutableStateOf(false) }
+    var remoteGenerationJob by remember { mutableStateOf<Job?>(null) }
 
     fun toUiModel(stored: LocalModelRepository.StoredModel, catalog: ModeloCatalogo? = CATALOGO_MODELOS.firstOrNull { it.archivo == stored.name }) = ModeloLocal(
         id = catalog?.id ?: stored.id,
@@ -93,6 +104,29 @@ fun OdinRoot() {
         }
     }
 
+    fun remoteUiModels(providers: List<ApiProvider>): List<ModeloLocal> =
+        providers.filter { it.enabled }.flatMap { provider ->
+            provider.models.map { remote ->
+                ModeloLocal(
+                    id = "remote-" + provider.id + "-" + remote.id,
+                    nombre = provider.displayName + " · " + remote.displayName,
+                    detalle = "Modelo remoto · HTTPS · " + provider.protocol.name,
+                    cuantizacion = "API", tamano = "Remoto", ram = "Nube",
+                    velocidad = "Según proveedor",
+                    contexto = remote.contextWindow?.toString() ?: "Proveedor",
+                    color = Color(0xFF3EA6FF), descargado = true,
+                    remoteProviderId = provider.id, remoteModelId = remote.id
+                )
+            }
+        }
+
+    fun refreshRemoteModels() {
+        scope.launch {
+            val remote = withContext(Dispatchers.IO) { remoteUiModels(providerRegistry.list()) }
+            modelos = modelos.filter { it.remoteProviderId == null } + remote
+        }
+    }
+
     LaunchedEffect(Unit) {
         val conversationId = withContext(Dispatchers.IO) { conversationStore.ensureConversation() }
         activeConversationId = conversationId
@@ -111,16 +145,19 @@ fun OdinRoot() {
 
         val storedModels = repository.findStoredModels()
         val availableModels = storedModels.map { toUiModel(it) }
+        val remoteModels = withContext(Dispatchers.IO) { remoteUiModels(providerRegistry.list()) }
         for (stored in storedModels) {
             val loaded = withContext(Dispatchers.IO) {
                 NativeLlama.loadModel(stored.path, contextSize = 1024)
             }
             if (loaded) {
                 val active = toUiModel(stored)
-                modelos = listOf(active) + availableModels.filterNot { it.id == active.id }
+                modelos = listOf(active) + availableModels.filterNot { it.id == active.id } + remoteModels
                 break
             }
         }
+        if (modelos.isEmpty()) modelos = availableModels + remoteModels
+        else if (remoteModels.isNotEmpty() && modelos.none { it.remoteProviderId != null }) modelos = modelos + remoteModels
     }
 
     if (!conversationLoaded) return
@@ -131,7 +168,10 @@ fun OdinRoot() {
 
     when (screen.value) {
         "settings" -> Ajustes(
-            onOpenChat = { screen.value = "chat" }
+            onOpenChat = {
+                refreshRemoteModels()
+                screen.value = "chat"
+            }
         )
         else -> Odin(
             modelosIniciales = modelos,
@@ -189,7 +229,10 @@ fun OdinRoot() {
             },
             onSeleccionarModelo = { elegido, onComplete ->
                 val path = elegido.archivoPath
-                if (path == null || importandoModelo) {
+                if (elegido.remoteProviderId != null) {
+                    val configured = withContext(Dispatchers.IO) { providerRegistry.get(elegido.remoteProviderId) }
+                    onComplete(configured?.enabled == true && configured.models.any { it.id == elegido.remoteModelId })
+                } else if (path == null || importandoModelo) {
                     onComplete(false)
                 } else {
                     scope.launch {
