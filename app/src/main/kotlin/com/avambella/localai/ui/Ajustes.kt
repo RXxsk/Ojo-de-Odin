@@ -17,8 +17,13 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.runtime.*
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import android.app.Activity
+import android.os.Handler
+import android.os.Looper
+import android.view.Window
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -470,23 +475,33 @@ private fun MonitorDeviceSection(surface: Color, border: Color, accent: Color) {
     val context = LocalContext.current
     var snapshot by remember { mutableStateOf<DeviceSnapshot?>(null) }
     var fps by remember { mutableIntStateOf(0) }
+    val view = LocalView.current
     LaunchedEffect(Unit) {
-        launch {
+        while (true) {
+            snapshot = withContext(Dispatchers.IO) { DeviceMonitor.read(context) }
+            delay(1000)
+        }
+    }
+    DisposableEffect(view) {
+        val activity = generateSequence(view.context) { current ->
+            (current as? android.content.ContextWrapper)?.baseContext
+        }.filterIsInstance<Activity>().firstOrNull()
+        if (activity != null && android.os.Build.VERSION.SDK_INT >= 24) {
             var frames = 0
-            var windowStart = withFrameNanos { it }
-            while (true) {
-                withFrameNanos { frames++ }
-                val now = android.os.SystemClock.elapsedRealtimeNanos()
-                if (now - windowStart >= 1_000_000_000L) {
+            var windowStart = android.os.SystemClock.elapsedRealtime()
+            val listener = Window.OnFrameMetricsAvailableListener { _, _, _ ->
+                frames++
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - windowStart >= 1000L) {
                     fps = frames
                     frames = 0
                     windowStart = now
                 }
             }
-        }
-        while (true) {
-            snapshot = withContext(Dispatchers.IO) { DeviceMonitor.read(context) }
-            delay(1000)
+            activity.window.addOnFrameMetricsAvailableListener(listener, Handler(Looper.getMainLooper()))
+            onDispose { activity.window.removeOnFrameMetricsAvailableListener(listener) }
+        } else {
+            onDispose { }
         }
     }
     SettingsSection("Monitor del dispositivo", STeal, surface, border) {
