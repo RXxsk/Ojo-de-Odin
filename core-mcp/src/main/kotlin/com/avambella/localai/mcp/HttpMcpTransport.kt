@@ -107,9 +107,13 @@ class HttpMcpTransport(
         require(url.userInfo == null && url.host.isNotBlank()) {
             "MCP endpoint must not contain credentials"
         }
+        require(url.query == null && url.ref == null) {
+            "MCP endpoint must not contain query or fragment"
+        }
+        val host = url.host.removePrefix("[").removeSuffix("]").lowercase()
         val secure = url.protocol.equals("https", ignoreCase = true)
         val loopbackHttp = url.protocol.equals("http", ignoreCase = true) &&
-            (url.host.equals("localhost", true) || url.host == "127.0.0.1" || url.host == "::1")
+            (host == "localhost" || host == "127.0.0.1" || host == "::1")
         require(secure || loopbackHttp) {
             "MCP endpoints must use HTTPS (HTTP is allowed only on loopback)"
         }
