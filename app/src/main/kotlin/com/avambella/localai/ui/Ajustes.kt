@@ -17,6 +17,12 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.runtime.*
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,6 +90,7 @@ fun Ajustes(
     val border = if (darkTheme) Color(0xFF2C2C2E) else SBorder
     fun normalizeSearch(value: String) = java.text.Normalizer.normalize(value.lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
     fun matches(words: String) = query.isBlank() || normalizeSearch(words).contains(normalizeSearch(query.trim()))
+    val monitorVisible = matches("monitor dispositivo rendimiento ram memoria temperatura cpu procesador gpu grafica fps fotogramas velocidad tokens segundo bateria termico")
     val modelVisible = matches("modelo predeterminado qwen llama mistral phi gemma elegir cambiar temperatura creatividad precision aleatoriedad contexto maximo tokens memoria conversacion 2k 4k 8k hilos cpu nucleos procesador rendimiento gpu aceleracion grafica vulkan velocidad streaming respuestas palabra por palabra tiempo real")
     val voiceVisible = matches("voz dora kokoro ef_dora elegida femenina paquete descargado 295 mb variante gpu modelo velocidad lectura rapido lento leer respuestas automaticamente idioma espanol lenguaje probar escuchar prueba audio")
     val privacyVisible = matches("privacidad modo sin internet offline red datos conexion guardar historial chats conversaciones cifrar seguridad clave dispositivo telemetria estadisticas rastreo seguimiento")
@@ -131,6 +138,7 @@ fun Ajustes(
                     SettingsStatusCard(accent, selectedModel, temp, surface, border, darkTheme)
                     Spacer(Modifier.height(22.dp))
                 }
+                if (monitorVisible) MonitorDeviceSection(surface, border, accent)
                 if (modelVisible) SettingsSection("Modelo", SViolet, surface, border) {
                     if (matches("modelo predeterminado qwen llama mistral phi gemma elegir cambiar")) SettingRow(Icons.Filled.Psychology, SViolet, "Modelo predeterminado", "El que responde al abrir un chat nuevo", selectedModel, border, onClick = { sheet = "models" })
                     if (matches("temperatura creatividad precision aleatoriedad")) SettingSlider(Icons.Filled.Tune, Color(0xFFFF6B4A), "Temperatura", "Qué tan creativas o precisas son las respuestas", temp, 0f, 1f, "Preciso", "Creativo", accent, { temp = it }, { fmt(it, 2) })
@@ -192,7 +200,7 @@ fun Ajustes(
                     if (matches("licencias kokoro apache codigo abierto legal")) SettingRow(Icons.Filled.Description, STeal, "Licencias", "Kokoro-82M y modelos, Apache-2.0", border = border, chevron = true, onClick = { sheet = "licenses" })
                     if (matches("restablecer ajustes fabrica valores predeterminados reiniciar")) SettingRow(Icons.Filled.RestartAlt, SRed, "Restablecer ajustes", "Vuelve a los valores de fábrica. Tus chats no se tocan", border = border, danger = true, onClick = { sheet = "reset" })
                 }
-                if (query.isNotBlank() && !(modelVisible || voiceVisible || privacyVisible || storageVisible || appearanceVisible || aboutVisible)) {
+                if (query.isNotBlank() && !(monitorVisible || modelVisible || voiceVisible || privacyVisible || storageVisible || appearanceVisible || aboutVisible)) {
                     Column(Modifier.fillMaxWidth().padding(vertical = 44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Filled.SearchOff, null, tint = SGray2, modifier = Modifier.size(34.dp))
                         Spacer(Modifier.height(14.dp)); Text("Sin resultados", color = Color.White, fontWeight = FontWeight.Bold)
