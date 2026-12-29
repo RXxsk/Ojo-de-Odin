@@ -298,7 +298,7 @@ fun Odin(
     onAdjuntar: (TipoAdjunto) -> Unit = {},
     onSeleccionarModelo: (ModeloLocal) -> Unit = {},
     onImportarModelo: () -> Unit = {},
-    onDescargarModelo: (ModeloCatalogo) -> Unit = {},
+    onDescargarModelo: (ModeloCatalogo, (Float) -> Unit, (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
     onIniciarGrabacion: () -> Unit = {},
     onDetenerGrabacion: () -> Unit = {},
     onLeerRespuesta: (String) -> Unit = {},
@@ -1257,7 +1257,7 @@ private fun HojaModelos(
     descargandoId: String?,
     progresoDescarga: Float,
     catalogo: List<ModeloCatalogo>,
-    onDescargar: (ModeloCatalogo) -> Unit,
+    onDescargar: (ModeloCatalogo, (Float) -> Unit, (Boolean) -> Unit) -> Unit,
     onSeleccionar: (ModeloLocal) -> Unit,
     onImportar: () -> Unit
 ) {
@@ -1292,7 +1292,7 @@ private fun HojaModelos(
                         } else if (descargando) {
                             Text("${(progresoDescarga * 100).toInt()}%", color = Blanco, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         } else {
-                            Button(onClick = { onDescargar(item) }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Blanco, contentColor = Negro), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+                            Button(onClick = { if (descargandoId == null) { descargandoId = item.id; progresoDescarga = 0f; onDescargar(item, { progresoDescarga = it }, { descargandoId = null }) } }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Blanco, contentColor = Negro), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
                                 Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Descargar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
