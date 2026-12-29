@@ -25,7 +25,7 @@ object NativeCore {
         if (!loadIfAvailable()) return null
         val encoded = runCatching { nativeParseSlashCommand(input) }.getOrNull()
             ?.takeIf { it.isNotEmpty() } ?: return null
-        val separator = encoded.indexOf('\\u0000')
+        val separator = encoded.indexOf('\u0000')
         if (separator <= 0) return null
         return NativeSlashCommand(
             name = encoded.substring(0, separator),
