@@ -440,7 +440,7 @@ private fun LicenseItem(title: String, description: String) {
 
 @Composable
 private fun BottomTab(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, accent: Color, onClick: () -> Unit) {
-    Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth(.25f).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(width = 46.dp, height = 28.dp).clip(RoundedCornerShape(14.dp)).background(if (selected) accent.copy(alpha = .16f) else Color.Transparent), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = if (selected) accent else SGray, modifier = Modifier.size(22.dp))
         }
