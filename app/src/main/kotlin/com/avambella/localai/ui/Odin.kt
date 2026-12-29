@@ -1531,7 +1531,7 @@ private fun VistaPreviaOdin() {
  * movimiento de interfaz porque Android no ejecuta SMIL dentro de un SVG.
  */
 @Composable
-private fun SvgAssetImage(
+fun SvgAssetImage(
     assetPath: String,
     contentDescription: String,
     modifier: Modifier = Modifier,
