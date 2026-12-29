@@ -359,13 +359,52 @@ fun OdinRoot() {
                             val skillContext = withContext(Dispatchers.IO) { buildSkillContext(skillRepository) }
                             val messages = buildNativeChatMessages(historial, skillContext)
                                 .map { ProviderChatMessage(it.role, it.content) }
-                            val completion = providerRouter.complete(
-                                provider = provider,
-                                model = remoteModel,
-                                messages = messages,
-                                maxOutputTokens = remoteModel.maxOutputTokens?.coerceIn(1, 8192) ?: 512
-                            )
-                            onToken(completion.text)
+                                .toMutableList()
+                            val exposedTools = if (remoteModel.supportsTools) {
+                                withContext(Dispatchers.IO) { mcpManager.providerTools() }
+                            } else emptyList()
+                            var completed = false
+                            // Bound the tool loop to prevent runaway calls and keep user cancellation responsive.
+                            repeat(4) {
+                                val completion = providerRouter.complete(
+                                    provider = provider,
+                                    model = remoteModel,
+                                    messages = messages,
+                                    maxOutputTokens = remoteModel.maxOutputTokens?.coerceIn(1, 8192) ?: 512,
+                                    tools = exposedTools
+                                )
+                                if (completion.text.isNotBlank()) onToken(completion.text)
+                                if (completion.toolCalls.isEmpty()) {
+                                    completed = true
+                                    return@repeat
+                                }
+                                messages += ProviderChatMessage(
+                                    role = "assistant",
+                                    content = completion.text,
+                                    toolCalls = completion.toolCalls
+                                )
+                                completion.toolCalls.take(8).forEach { call ->
+                                    val result = mcpManager.executeProviderTool(call.name, call.argumentsJson)
+                                    val toolOutput = when (result) {
+                                        is com.avambella.localai.agent.ToolExecutionResult.Completed -> result.output
+                                        is com.avambella.localai.agent.ToolExecutionResult.Rejected ->
+                                            "Tool rejected by Ojo de Odín security policy: ${result.reason.name}"
+                                        com.avambella.localai.agent.ToolExecutionResult.Failed ->
+                                            "Tool execution failed."
+                                    }
+                                    messages += ProviderChatMessage(
+                                        role = "tool",
+                                        content = toolOutput.take(64 * 1024),
+                                        toolCallId = call.id
+                                    )
+                                }
+                                if (completion.toolCalls.size > 8) {
+                                    throw IllegalStateException("El proveedor solicitó demasiadas herramientas en una sola respuesta.")
+                                }
+                            }
+                            if (!completed && messages.lastOrNull()?.role == "assistant") {
+                                throw IllegalStateException("Se alcanzó el límite de iteraciones de herramientas.")
+                            }
                             onComplete(true)
                         } catch (error: Exception) {
                             Toast.makeText(context, error.message ?: "Falló la solicitud al proveedor remoto.", Toast.LENGTH_LONG).show()
