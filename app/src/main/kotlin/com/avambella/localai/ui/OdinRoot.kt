@@ -212,16 +212,16 @@ fun OdinRoot() {
                     command == null -> "No pude interpretar el comando. Revisa la sintaxis o usa /help."
                     command.arguments.isNotBlank() -> "Este comando no acepta argumentos."
                     else -> when (command.name) {
-                        "help" -> "Comandos disponibles:\\n/help — muestra esta ayuda\\n/models — lista modelos configurados\\n/status — estado del modelo activo\\n/skills — Skills habilitadas\\n/new — crea una conversación\\n/clear — limpia la conversación actual"
+                        "help" -> "Comandos disponibles:\n/help — muestra esta ayuda\n/models — lista modelos configurados\n/status — estado del modelo activo\n/skills — Skills habilitadas\n/new — crea una conversación\n/clear — limpia la conversación actual"
                         "models" -> availableModels.takeIf { it.isNotEmpty() }
-                            ?.joinToString("\\n") { "• " + it.nombre + if (it.id == activeModel.id) " (activo)" else "" }
+                            ?.joinToString("\n") { "• " + it.nombre + if (it.id == activeModel.id) " (activo)" else "" }
                             ?: "No hay modelos configurados."
                         "status" -> "Modelo activo: " + activeModel.nombre +
-                            if (activeModel.remoteProviderId != null) "\\nTipo: proveedor remoto HTTPS" else "\\nTipo: inferencia local GGUF"
+                            if (activeModel.remoteProviderId != null) "\nTipo: proveedor remoto HTTPS" else "\nTipo: inferencia local GGUF"
                         "skills" -> {
                             val enabled = skillRepository.listSkills().filter { it.enabled }
                             if (enabled.isEmpty()) "No hay Skills habilitadas. Puedes importarlas desde Ajustes → Inteligencia → Skills."
-                            else "Skills habilitadas:\\n" + enabled.joinToString("\\n") { "• " + it.name }
+                            else "Skills habilitadas:\n" + enabled.joinToString("\n") { "• " + it.name }
                         }
                         "new" -> "__ODIN_NEW_CHAT__"
                         "clear" -> "__ODIN_CLEAR_CHAT__"
