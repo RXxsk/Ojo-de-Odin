@@ -89,7 +89,7 @@ class McpServerRepository(context: Context) {
         enabled = json.optBoolean("enabled", true),
         connectTimeoutMs = json.optInt("connectTimeoutMs", 15_000),
         requestTimeoutMs = json.optInt("requestTimeoutMs", 30_000)
-    )
+    ).also(::validate)
 
     private companion object {
         const val KEY_SERVERS = "servers_json"
