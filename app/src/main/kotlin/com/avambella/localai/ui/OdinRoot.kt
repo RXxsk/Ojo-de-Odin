@@ -167,6 +167,8 @@ fun OdinRoot() {
     if (!conversationLoaded) return
 
     BackHandler(enabled = screen.value == "settings") {
+        settingsInitialSheet = null
+        refreshRemoteModels()
         screen.value = "chat"
     }
 
