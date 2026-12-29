@@ -301,38 +301,9 @@ fun PantallaIaLocal(
             }
         }
 
-        // Descarga simulada de un modelo
-        LaunchedEffect(descargandoId) {
-            val id = descargandoId ?: return@LaunchedEffect
-            progresoDescarga = 0f
-            while (progresoDescarga < 1f) {
-                delay(90)
-                progresoDescarga = (progresoDescarga + 0.04f).coerceAtMost(1f)
-            }
-            modelos = modelos.map { if (it.id == id) it.copy(descargado = true) else it }
-            descargandoId = null
-        }
-
         // Desplaza la conversación al final cuando llega un mensaje
         LaunchedEffect(mensajes.size, mensajes.lastOrNull()?.texto?.length) {
             if (mensajes.isNotEmpty()) estadoLista.animateScrollToItem(mensajes.lastIndex)
-        }
-
-        fun respuestaDeEjemplo(prompt: String): String = when {
-            prompt.contains("zip", ignoreCase = true) ->
-                "He revisado el ZIP en tu dispositivo. Contiene el código fuente y un README; " +
-                    "el módulo principal es el que concentra casi toda la lógica. ¿Quieres que te " +
-                    "explique algún archivo en concreto?"
-            prompt.contains("foto", ignoreCase = true) || prompt.contains("imagen", ignoreCase = true) ->
-                "En la foto se ve una escena bien iluminada con el sujeto en el centro. " +
-                    "Si quieres, te la describo con más detalle o te ayudo a ponerle un pie de foto."
-            prompt.contains("código", ignoreCase = true) || prompt.contains("codigo", ignoreCase = true) ->
-                "Claro, algo así en Kotlin:\n```kotlin\nfun saludar(nombre: String): String =\n    \"Hola, \$nombre\"\n```\n" +
-                    "Dime qué quieres que haga y lo adaptamos."
-            else ->
-                "Entendido. Estoy corriendo en tu teléfono con ${modelo.nombre}, así que esto " +
-                    "no ha salido de aquí. Cuando conectes tu motor local, esta respuesta vendrá " +
-                    "del modelo de verdad, token a token."
         }
 
         fun enviar(textoBruto: String) {
@@ -349,23 +320,7 @@ fun PantallaIaLocal(
             adjuntos = emptyList()
             onEnviarMensaje(limpio, adjuntosEnviados, modelo)
 
-            if (respuestaDemo) {
-                generando = true
-                trabajoGeneracion = alcance.launch {
-                    delay(750) // «pensando»
-                    val idRespuesta = System.nanoTime()
-                    val completa = respuestaDeEjemplo(limpio)
-                    mensajes = mensajes + Mensaje(idRespuesta, Rol.Ia, "", modeloNombre = modelo.nombre)
-                    var i = 0
-                    while (i < completa.length) {
-                        i = (i + 3).coerceAtMost(completa.length)
-                        val parcial = completa.substring(0, i)
-                        mensajes = mensajes.map { if (it.id == idRespuesta) it.copy(texto = parcial) else it }
-                        delay(14)
-                    }
-                    generando = false
-                }
-            }
+
         }
 
         fun detenerGeneracion() {
@@ -483,8 +438,7 @@ fun PantallaIaLocal(
                         if (duracion >= 8) {
                             enviar("Nota de voz · ${formatoTiempo(duracion)}")
                         } else {
-                            // TODO: sustituye por la transcripción real en el dispositivo.
-                            texto = "Hola, esto es una nota de voz transcrita en tu teléfono."
+                            texto = "La grabación se detuvo. La transcripción local aún no está integrada."
                         }
                     },
                     onEnviar = { enviar(texto) }
@@ -502,8 +456,6 @@ fun PantallaIaLocal(
                 HojaAdjuntar { tipo ->
                     mostrarAdjuntar = false
                     onAdjuntar(tipo)
-                    // TODO: en tu app, añade el adjunto cuando el selector devuelva el Uri.
-                    adjuntos = adjuntos + Adjunto(tipo, tipo.ejemploNombre, tipo.ejemploTamano)
                 }
             }
         }
@@ -525,7 +477,7 @@ fun PantallaIaLocal(
                         mostrarModelos = false
                         onSeleccionarModelo(elegido)
                     },
-                    onDescargar = { descargandoId = it.id }
+                    onDescargar = { /* El gestor real de modelos aún no está integrado. */ }
                 )
             }
         }
