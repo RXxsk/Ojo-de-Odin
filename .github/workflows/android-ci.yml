@@ -81,6 +81,10 @@ jobs:
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
 
+      - name: Run Rust unit tests
+        working-directory: native
+        run: cargo test --workspace
+
       - name: Build Rust JNI library (arm64-v8a)
         working-directory: native
         run: |
@@ -94,6 +98,9 @@ jobs:
           gradle --version
           sdkmanager --list_installed
           cmake --version
+
+      - name: Run agent unit tests
+        run: gradle --no-daemon --stacktrace :core-agent:testDebugUnitTest
 
       - name: Assemble debug APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug
