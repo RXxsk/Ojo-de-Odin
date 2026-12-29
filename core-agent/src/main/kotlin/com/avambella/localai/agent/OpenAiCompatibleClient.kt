@@ -12,13 +12,17 @@ import kotlin.coroutines.coroutineContext
 
 data class ProviderChatMessage(
     val role: String,
-    val content: String
+    val content: String,
+    val toolCalls: List<ProviderToolCall> = emptyList(),
+    val toolCallId: String? = null
 )
 
 data class ProviderCompletion(
     val text: String,
     val promptTokens: Int?,
-    val completionTokens: Int?
+    val completionTokens: Int?,
+    val toolCalls: List<ProviderToolCall> = emptyList(),
+    val finishReason: String? = null
 )
 
 /**
@@ -36,7 +40,8 @@ class OpenAiCompatibleClient(
         model: ProviderModel,
         messages: List<ProviderChatMessage>,
         maxOutputTokens: Int = 512,
-        temperature: Double = 0.7
+        temperature: Double = 0.7,
+        tools: List<ProviderTool> = emptyList()
     ): ProviderCompletion = withContext(Dispatchers.IO) {
         require(provider.enabled) { "Provider is disabled" }
         require(provider.protocol == ProviderProtocol.OPENAI_CHAT_COMPLETIONS) {
@@ -49,6 +54,8 @@ class OpenAiCompatibleClient(
         require(messages.all { it.role in ALLOWED_ROLES }) { "Unsupported chat message role" }
         require(maxOutputTokens in 1..8192) { "Invalid output token limit" }
         require(temperature.isFinite() && temperature in 0.0..2.0) { "Invalid temperature" }
+        require(tools.size <= 32) { "Too many tools" }
+        require(tools.map { it.name }.distinct().size == tools.size) { "Tool names must be unique" }
 
         val endpoint = resolveEndpoint(provider.baseUrl)
         val credential = if (provider.auth == ProviderAuth.BEARER) {
@@ -65,12 +72,41 @@ class OpenAiCompatibleClient(
                 put("model", model.id)
                 put("messages", org.json.JSONArray().apply {
                     messages.forEach { message ->
-                        put(JSONObject().put("role", message.role).put("content", message.content))
+                        put(JSONObject().apply {
+                            put("role", message.role)
+                            if (message.role == "tool") {
+                                put("tool_call_id", message.toolCallId
+                                    ?: throw IllegalArgumentException("Tool result is missing its call ID"))
+                                put("content", message.content)
+                            } else {
+                                put("content", message.content)
+                                if (message.toolCalls.isNotEmpty()) {
+                                    put("tool_calls", JSONArray().apply {
+                                        message.toolCalls.forEach { call ->
+                                            put(JSONObject().put("id", call.id).put("type", "function")
+                                                .put("function", JSONObject().put("name", call.name)
+                                                    .put("arguments", call.argumentsJson)))
+                                        }
+                                    })
+                                }
+                            }
+                        })
                     }
                 })
                 put("max_tokens", maxOutputTokens)
                 put("temperature", temperature)
                 put("stream", false)
+                if (tools.isNotEmpty()) {
+                    put("tools", JSONArray().apply {
+                        tools.forEach { tool ->
+                            put(JSONObject().put("type", "function")
+                                .put("function", JSONObject().put("name", tool.name)
+                                    .put("description", tool.description)
+                                    .put("parameters", JSONObject(tool.parametersJson))))
+                        }
+                    })
+                    put("tool_choice", "auto")
+                }
             }.toString().toByteArray(StandardCharsets.UTF_8)
 
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
@@ -117,14 +153,31 @@ class OpenAiCompatibleClient(
             val choices = json.optJSONArray("choices")
                 ?: throw ProviderRequestException("Provider response has no choices")
             if (choices.length() == 0) throw ProviderRequestException("Provider returned no choices")
-            val text = choices.getJSONObject(0).optJSONObject("message")?.optString("content")
-                ?.takeIf { it.isNotBlank() }
-                ?: throw ProviderRequestException("Provider returned an empty message")
+            val choice = choices.getJSONObject(0)
+            val message = choice.optJSONObject("message")
+                ?: throw ProviderRequestException("Provider response has no message")
+            val callsJson = message.optJSONArray("tool_calls")
+            if (callsJson != null && callsJson.length() > 32) {
+                throw ProviderRequestException("Provider returned too many tool calls")
+            }
+            val calls = if (callsJson == null) emptyList() else (0 until callsJson.length()).map { index ->
+                val item = callsJson.getJSONObject(index)
+                val function = item.getJSONObject("function")
+                try {
+                    ProviderToolCall(item.optString("id"), function.optString("name"), function.optString("arguments"))
+                } catch (_: IllegalArgumentException) {
+                    throw ProviderRequestException("Provider returned an invalid tool call")
+                }
+            }
+            val text = message.optString("content").takeIf { it.isNotBlank() }.orEmpty()
+            if (text.isBlank() && calls.isEmpty()) throw ProviderRequestException("Provider returned neither text nor tool calls")
             val usage = json.optJSONObject("usage")
             ProviderCompletion(
                 text = text,
                 promptTokens = usage?.takeIf { it.has("prompt_tokens") }?.optInt("prompt_tokens"),
-                completionTokens = usage?.takeIf { it.has("completion_tokens") }?.optInt("completion_tokens")
+                completionTokens = usage?.takeIf { it.has("completion_tokens") }?.optInt("completion_tokens"),
+                toolCalls = calls,
+                finishReason = choice.optString("finish_reason").takeIf { it.isNotBlank() }
             )
         } finally {
             credential?.fill('\u0000')
