@@ -171,6 +171,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.sin
+import com.avambella.localai.app.ConversationStore
 
 // ---------------------------------------------------------------------------
 // Tokens de diseño (los mismos del HTML de referencia)
@@ -295,6 +296,10 @@ fun Odin(
     modifier: Modifier = Modifier,
     modelosIniciales: List<ModeloLocal> = listOf(modeloPendiente),
     mensajesIniciales: List<Mensaje> = emptyList(),
+    conversaciones: List<ConversationStore.Conversation> = emptyList(),
+    conversacionActivaId: String? = null,
+    onCreateConversation: () -> Unit = {},
+    onSelectConversation: (String) -> Unit = {},
     onMessagesChanged: (List<Mensaje>) -> Unit = {},
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal, historial: List<Pair<String, String>>, onToken: (String) -> Unit, onComplete: (Boolean) -> Unit) -> Unit = { _, _, _, _, _, onComplete -> onComplete(false) },
     onCancelarGeneracion: () -> Unit = {},
@@ -331,6 +336,7 @@ fun Odin(
         var modelos by remember { mutableStateOf(modelosIniciales) }
         var modelo by remember { mutableStateOf(modelosIniciales.firstOrNull { it.descargado } ?: modelosIniciales.firstOrNull() ?: modeloPendiente) }
         var mensajes by remember { mutableStateOf(mensajesIniciales) }
+        LaunchedEffect(mensajesIniciales) { mensajes = mensajesIniciales }
         var primeraCarga by remember { mutableStateOf(true) }
         var texto by remember { mutableStateOf("") }
         var adjuntos by remember { mutableStateOf<List<Adjunto>>(emptyList()) }
@@ -435,6 +441,7 @@ fun Odin(
         fun nuevoChat() {
             detenerGeneracion()
             mensajes = emptyList()
+            onCreateConversation()
             adjuntos = emptyList()
             texto = ""
             alcance.launch { estadoCajon.close() }
@@ -449,8 +456,10 @@ fun Odin(
                 CajonHistorial(
                     modelo = modelo,
                     acento = acento,
+                    conversaciones = conversaciones,
+                    conversacionActivaId = conversacionActivaId,
                     onNuevoChat = ::nuevoChat,
-                    onElegirChat = { alcance.launch { estadoCajon.close() } },
+                    onElegirChat = { id -> onSelectConversation(id); alcance.launch { estadoCajon.close() } },
                     onOpenSettings = { alcance.launch { estadoCajon.close() }; onOpenSettings() }
                 )
             }
@@ -1429,11 +1438,16 @@ private fun HojaModelos(
 private fun CajonHistorial(
     modelo: ModeloLocal,
     acento: Color,
+    conversaciones: List<ConversationStore.Conversation>,
+    conversacionActivaId: String?,
     onNuevoChat: () -> Unit,
-    onElegirChat: () -> Unit,
+    onElegirChat: (String) -> Unit,
     onOpenSettings: () -> Unit = {}
 ) {
     var busqueda by remember { mutableStateOf("") }
+    val filtradas = remember(conversaciones, busqueda) {
+        conversaciones.filter { it.title.contains(busqueda.trim(), ignoreCase = true) }
+    }
 
     ModalDrawerSheet(
         drawerContainerColor = Superficie,
@@ -1473,16 +1487,44 @@ private fun CajonHistorial(
                 Text("Nuevo chat", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
             }
             Spacer(Modifier.height(20.dp))
-
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Text(
-                    if (busqueda.isBlank()) "Todavía no hay conversaciones guardadas." else "No hay conversaciones que coincidan.",
-                    fontSize = 13.sp,
-                    color = Gris,
-                    modifier = Modifier.padding(vertical = 12.dp)
-                )
+                if (filtradas.isEmpty()) {
+                    Text(
+                        if (busqueda.isBlank()) "Todavía no hay conversaciones guardadas." else "No hay conversaciones que coincidan.",
+                        fontSize = 13.sp,
+                        color = Gris,
+                        modifier = Modifier.padding(vertical = 12.dp)
+                    )
+                } else {
+                    Text("CONVERSACIONES", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Gris)
+                    Spacer(Modifier.height(8.dp))
+                    filtradas.forEach { item ->
+                        val selected = item.id == conversacionActivaId
+                        Surface(
+                            onClick = { onElegirChat(item.id) },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (selected) Color(0xFF202020) else Color.Transparent,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp)
+                        ) {
+                            Column(Modifier.padding(horizontal = 11.dp, vertical = 11.dp)) {
+                                Text(
+                                    item.title,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    "${item.messageCount} mensajes",
+                                    fontSize = 10.5.sp,
+                                    color = Gris,
+                                    modifier = Modifier.padding(top = 3.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
-
             HorizontalDivider(color = Borde)
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1490,7 +1532,7 @@ private fun CajonHistorial(
                 Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(modelo.nombre, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Motor de IA pendiente de integración", fontSize = 11.sp, color = Gris)
+                    Text("Motor local", fontSize = 11.sp, color = Gris)
                 }
                 IconButton(onClick = onOpenSettings, modifier = Modifier.size(38.dp)) {
                     Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Gris, modifier = Modifier.size(20.dp))
