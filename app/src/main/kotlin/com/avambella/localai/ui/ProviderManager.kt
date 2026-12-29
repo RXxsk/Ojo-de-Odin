@@ -100,8 +100,8 @@ fun ProviderManager() {
                         IconButton(onClick = {
                             scope.launch {
                                 withContext(Dispatchers.IO) {
-                                    registry.delete(provider.id)
-                                    provider.credentialRef?.let(vault::delete)
+                                    val removed = registry.delete(provider.id)
+                                    if (removed) provider.credentialRef?.let(vault::delete)
                                 }
                                 providers = withContext(Dispatchers.IO) { registry.list() }
                             }
