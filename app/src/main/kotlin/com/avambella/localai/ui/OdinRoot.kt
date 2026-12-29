@@ -317,8 +317,6 @@ fun OdinRoot() {
                         } catch (error: Exception) {
                             Toast.makeText(context, error.message ?: "Falló la solicitud al proveedor remoto.", Toast.LENGTH_LONG).show()
                             onComplete(false)
-                        } finally {
-                            remoteGenerationJob = null
                         }
                     }
                 } else {
