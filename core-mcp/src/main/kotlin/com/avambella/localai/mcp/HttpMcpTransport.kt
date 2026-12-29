@@ -32,6 +32,14 @@ class HttpMcpTransport(
         check(connected) { "MCP HTTP transport is closed" }
         check(pendingResponse == null) { "Previous MCP response has not been consumed" }
 
+        val expectedResponseId = try {
+            org.json.JSONObject(message).let { request ->
+                if (request.has("id")) request.get("id").toString() else null
+            }
+        } catch (_: Exception) {
+            throw McpProtocolException(-32700, "MCP request is not valid JSON")
+        }
+
         val response = withContext(Dispatchers.IO) {
             val connection = URL(activeConfig.endpoint).openConnection() as HttpURLConnection
             try {
@@ -65,9 +73,12 @@ class HttpMcpTransport(
                 if (status == HttpURLConnection.HTTP_ACCEPTED ||
                     (connection.contentLengthLong == 0L && status == HttpURLConnection.HTTP_OK)) {
                     ""
+                } else if (contentType.startsWith("text/event-stream")) {
+                    if (expectedResponseId == null) "" else
+                        connection.inputStream.use { readSseResponse(it, expectedResponseId) }
                 } else {
-                    val body = connection.inputStream.use { readBounded(it, maxResponseBytes) }
-                    if (contentType.startsWith("text/event-stream")) parseSseData(body) else body
+                    if (expectedResponseId == null) "" else
+                        connection.inputStream.use { readBounded(it, maxResponseBytes) }
                 }
             } finally {
                 connection.disconnect()
@@ -118,25 +129,45 @@ class HttpMcpTransport(
         return output.toString(StandardCharsets.UTF_8.name())
     }
 
-    private fun parseSseData(body: String): String {
-        val events = mutableListOf<String>()
-        val data = StringBuilder()
-        BufferedReader(InputStreamReader(body.byteInputStream(StandardCharsets.UTF_8))).use { reader ->
-            while (true) {
-                val line = reader.readLine() ?: break
-                if (line.isEmpty()) {
-                    if (data.isNotEmpty()) {
-                        events += data.toString().removeSuffix("\n")
-                        data.setLength(0)
-                    }
-                } else if (line.startsWith("data:")) {
-                    data.append(line.removePrefix("data:").trimStart()).append('\n')
-                }
+    /**
+     * Reads SSE incrementally and returns the JSON-RPC event for this request only.
+     * Servers may keep an SSE response open or emit progress/notification events, so
+     * waiting for EOF (or returning the last event) can deadlock or lose the response.
+     */
+    private fun readSseResponse(stream: InputStream, expectedId: String): String {
+        var consumedBytes = 0
+        val eventData = StringBuilder()
+        val reader = BufferedReader(InputStreamReader(stream, StandardCharsets.UTF_8))
+
+        fun finishEvent(): String? {
+            if (eventData.isEmpty()) return null
+            val payload = eventData.toString().removeSuffix("\n")
+            eventData.setLength(0)
+            if (payload.isBlank()) return null
+            val response = try {
+                org.json.JSONObject(payload)
+            } catch (_: Exception) {
+                return null
             }
+            if (!response.has("id") || response.get("id").toString() != expectedId) return null
+            return payload
         }
-        if (data.isNotEmpty()) events += data.toString().removeSuffix("\n")
-        return events.lastOrNull { it.isNotBlank() }
-            ?: throw McpProtocolException(-32700, "MCP SSE response did not contain data")
+
+        while (true) {
+            val line = reader.readLine() ?: break
+            consumedBytes += line.toByteArray(StandardCharsets.UTF_8).size + 1
+            if (consumedBytes > maxResponseBytes) {
+                throw McpProtocolException(-32000, "MCP SSE response exceeds size limit")
+            }
+            if (line.isEmpty()) {
+                finishEvent()?.let { return it }
+            } else if (line.startsWith("data:")) {
+                eventData.append(line.removePrefix("data:").trimStart()).append('\n')
+            }
+            // SSE comments, event names, IDs and retry hints are intentionally ignored.
+        }
+        finishEvent()?.let { return it }
+        throw McpProtocolException(-32700, "MCP SSE stream ended without the matching JSON-RPC response")
     }
 
     private companion object {
