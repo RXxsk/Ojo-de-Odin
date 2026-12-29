@@ -60,6 +60,15 @@ class McpInputSchemaValidatorTest {
     }
 
     @Test
+    fun rejectsEveryPropertyWhenAdditionalPropertiesIsFalseWithoutProperties() {
+        val schema = """{"type":"object","additionalProperties":false}"""
+        McpInputSchemaValidator.validate(schema, """{}""")
+        assertThrows(IllegalArgumentException::class.java) {
+            McpInputSchemaValidator.validate(schema, """{"unexpected":true}""")
+        }
+    }
+
+    @Test
     fun rejectsUnsupportedValidationKeywords() {
         assertThrows(IllegalArgumentException::class.java) {
             McpInputSchemaValidator.validate(
