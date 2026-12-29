@@ -2,18 +2,22 @@
 #include <llama.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace {
 std::mutex g_model_mutex;
 llama_model *g_model = nullptr;
 llama_context *g_context = nullptr;
 bool g_backend_initialized = false;
+std::atomic<bool> g_cancel_generation{false};
 
 void unload_model_locked() {
+    g_cancel_generation.store(true);
     if (g_context != nullptr) {
         llama_free(g_context);
         g_context = nullptr;
@@ -22,6 +26,44 @@ void unload_model_locked() {
         llama_model_free(g_model);
         g_model = nullptr;
     }
+}
+
+bool process_tokens(llama_context *ctx, llama_batch_ext *batch,
+                    const std::vector<llama_token> &tokens,
+                    int32_t offset, int32_t count) {
+    llama_batch_ext_clear(batch);
+    for (int32_t i = 0; i < count; ++i) {
+        const int32_t index = llama_batch_ext_add_token(batch, 0, tokens[offset + i]);
+        if (index < 0) return false;
+        const llama_pos position = offset + i;
+        if (!llama_batch_ext_set_pos(batch, index, &position)) return false;
+    }
+    if (count <= 0) return false;
+    if (!llama_batch_ext_set_output_logits(batch, count - 1, true)) return false;
+    return llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch) == 0;
+}
+
+bool emit_token(JNIEnv *env, jobject callback, jmethodID on_token,
+                const llama_vocab *vocab, llama_token token) {
+    std::vector<char> buffer(128);
+    int32_t size = llama_token_to_piece(vocab, token, buffer.data(),
+                                        static_cast<int32_t>(buffer.size()), 0, true);
+    if (size < 0) {
+        buffer.resize(static_cast<size_t>(-size));
+        size = llama_token_to_piece(vocab, token, buffer.data(),
+                                    static_cast<int32_t>(buffer.size()), 0, true);
+    }
+    if (size <= 0) return size == 0;
+
+    jstring piece = env->NewStringUTF(std::string(buffer.data(), size).c_str());
+    if (piece == nullptr) return false;
+    const jboolean keep_going = env->CallBooleanMethod(callback, on_token, piece);
+    env->DeleteLocalRef(piece);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return false;
+    }
+    return keep_going == JNI_TRUE;
 }
 } // namespace
 
@@ -55,7 +97,7 @@ Java_com_avambella_localai_bridge_NativeLlama_nativeLoadModel(
     }
 
     llama_model_params model_params = llama_model_default_params();
-    model_params.n_gpu_layers = 0; // CPU-only baseline for Mali-G52 devices.
+    model_params.n_gpu_layers = 0;
     g_model = llama_model_load_from_file(path.c_str(), model_params);
     if (g_model == nullptr) return JNI_FALSE;
 
@@ -74,7 +116,113 @@ Java_com_avambella_localai_bridge_NativeLlama_nativeLoadModel(
         unload_model_locked();
         return JNI_FALSE;
     }
+    g_cancel_generation.store(false);
     return JNI_TRUE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_avambella_localai_bridge_NativeLlama_nativeGenerate(
+        JNIEnv *env, jobject /* thiz */, jstring prompt, jint max_tokens,
+        jobject callback) {
+    if (prompt == nullptr || callback == nullptr) return JNI_FALSE;
+    const char *prompt_chars = env->GetStringUTFChars(prompt, nullptr);
+    if (prompt_chars == nullptr) return JNI_FALSE;
+    const std::string prompt_text(prompt_chars);
+    env->ReleaseStringUTFChars(prompt, prompt_chars);
+    if (prompt_text.empty()) return JNI_FALSE;
+
+    jclass callback_class = env->GetObjectClass(callback);
+    if (callback_class == nullptr) return JNI_FALSE;
+    const jmethodID on_token = env->GetMethodID(
+            callback_class, "onToken", "(Ljava/lang/String;)Z");
+    env->DeleteLocalRef(callback_class);
+    if (on_token == nullptr) return JNI_FALSE;
+
+    std::lock_guard<std::mutex> lock(g_model_mutex);
+    if (g_model == nullptr || g_context == nullptr) return JNI_FALSE;
+    g_cancel_generation.store(false);
+
+    const llama_vocab *vocab = llama_model_get_vocab(g_model);
+    if (vocab == nullptr) return JNI_FALSE;
+
+    const int32_t needed = llama_tokenize(vocab, prompt_text.c_str(),
+            static_cast<int32_t>(prompt_text.size()), nullptr, 0, true, true);
+    if (needed == INT32_MIN || needed >= 0) return JNI_FALSE;
+    std::vector<llama_token> tokens(static_cast<size_t>(-needed));
+    if (tokens.empty() || llama_tokenize(vocab, prompt_text.c_str(),
+            static_cast<int32_t>(prompt_text.size()), tokens.data(),
+            static_cast<int32_t>(tokens.size()), true, true) < 0) {
+        return JNI_FALSE;
+    }
+
+    const int32_t context_limit = static_cast<int32_t>(llama_n_ctx(g_context));
+    const int32_t generation_limit = std::clamp(max_tokens, 1, 256);
+    if (tokens.size() >= static_cast<size_t>(context_limit)) return JNI_FALSE;
+    const int32_t allowed_prompt = context_limit - generation_limit;
+    if (static_cast<int32_t>(tokens.size()) > allowed_prompt) return JNI_FALSE;
+
+    llama_memory_clear(llama_get_memory(g_context), true);
+    llama_batch_ext *batch = llama_batch_ext_init(g_context);
+    if (batch == nullptr) return JNI_FALSE;
+    llama_sampler *sampler = llama_sampler_chain_init(
+            llama_sampler_chain_default_params());
+    if (sampler == nullptr) {
+        llama_batch_ext_free(batch);
+        return JNI_FALSE;
+    }
+    llama_sampler_chain_add(sampler, llama_sampler_init_greedy());
+
+    bool success = true;
+    const int32_t batch_capacity = static_cast<int32_t>(llama_n_batch(g_context));
+    int32_t offset = 0;
+    while (offset < static_cast<int32_t>(tokens.size()) &&
+           !g_cancel_generation.load()) {
+        const int32_t count = std::min(batch_capacity,
+                static_cast<int32_t>(tokens.size()) - offset);
+        if (!process_tokens(g_context, batch, tokens, offset, count)) {
+            success = false;
+            break;
+        }
+        offset += count;
+    }
+
+    int32_t generated = 0;
+    while (success && !g_cancel_generation.load() &&
+           generated < generation_limit) {
+        const llama_token next = llama_sampler_sample(sampler, g_context, -1);
+        if (llama_vocab_is_eog(vocab, next)) break;
+        if (!emit_token(env, callback, on_token, vocab, next)) {
+            if (!env->ExceptionCheck()) g_cancel_generation.store(true);
+            break;
+        }
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            success = false;
+            break;
+        }
+        ++generated;
+        if (generated >= generation_limit) break;
+
+        llama_batch_ext_clear(batch);
+        const int32_t index = llama_batch_ext_add_token(batch, 0, next);
+        const llama_pos position = static_cast<llama_pos>(tokens.size()) + generated - 1;
+        if (index < 0 || !llama_batch_ext_set_pos(batch, index, &position) ||
+            !llama_batch_ext_set_output_logits(batch, index, true) ||
+            llama_process(g_context, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) {
+            success = false;
+            break;
+        }
+    }
+
+    llama_sampler_free(sampler);
+    llama_batch_ext_free(batch);
+    return success && !g_cancel_generation.load() ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_avambella_localai_bridge_NativeLlama_nativeCancelGeneration(
+        JNIEnv * /* env */, jobject /* thiz */) {
+    g_cancel_generation.store(true);
 }
 
 extern "C" JNIEXPORT void JNICALL
