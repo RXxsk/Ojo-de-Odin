@@ -142,17 +142,26 @@ class McpClientManager(context: Context) {
             ?: return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
         val (serverId, tool) = match
         val toolId = "mcp:$serverId/${tool.name}"
-        val current = execute(toolId, argumentsJson)
+        // Pin the exact live connection and registry before showing the approval prompt.
+        // A disconnect/reconnect while the dialog is open must not inherit this approval.
+        val approvedSession = sessions[serverId]
+            ?: return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
+        val approvedDispatcher = dispatchers[serverId]
+            ?: return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
+        val current = approvedDispatcher.execute(toolId, argumentsJson, permissionStore.policy())
         if (current !is ToolExecutionResult.Rejected ||
             current.reason != com.avambella.localai.agent.ToolRejection.APPROVAL_REQUIRED) return current
 
         if (!requestApproval(toolId, tool.description, argumentsJson)) {
             return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.PERMISSION_DENIED)
         }
-        val dispatcher = dispatchers[serverId]
-            ?: return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
+        if (sessions[serverId] !== approvedSession ||
+            dispatchers[serverId] !== approvedDispatcher ||
+            approvedSession.state != McpConnectionState.READY) {
+            return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
+        }
         // One-shot ALLOW exists only in this call; persistent ASK/DENY remains unchanged.
-        return dispatcher.execute(
+        return approvedDispatcher.execute(
             toolId,
             argumentsJson,
             ToolPermissionPolicy(listOf(ToolPermission(toolId, PermissionEffect.ALLOW)))
