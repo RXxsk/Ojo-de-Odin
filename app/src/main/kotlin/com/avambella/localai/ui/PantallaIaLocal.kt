@@ -223,17 +223,39 @@ data class Mensaje(
     val modeloNombre: String? = null
 )
 
-private val modeloPendiente = ModeloLocal(
-    id = "motor-local-pendiente",
-    nombre = "Motor IA no conectado",
-    detalle = "La interfaz está lista; falta integrar el motor de inferencia",
-    cuantizacion = "—",
-    tamano = "—",
-    ram = "—",
-    velocidad = "—",
-    contexto = "—",
-    color = Color(0xFF8B6CFF),
-    descargado = false
+val modelosEjemplo: List<ModeloLocal> = listOf(
+    ModeloLocal("qwen25-7b", "Qwen 2.5 · 7B", "Instruct, el más equilibrado", "Q4_K_M", "4,7 GB", "6 GB RAM", "~18 tok/s", "8k", Color(0xFF8B6CFF), true),
+    ModeloLocal("llama32-3b", "Llama 3.2 · 3B", "Rápido para el día a día", "Q4_K_M", "2,0 GB", "4 GB RAM", "~32 tok/s", "8k", Color(0xFF3EA6FF), true),
+    ModeloLocal("mistral-7b", "Mistral · 7B", "Bueno escribiendo en español", "Q4_K_M", "4,4 GB", "6 GB RAM", "~16 tok/s", "8k", Color(0xFFFF6B4A), true),
+    ModeloLocal("phi3-mini", "Phi-3 Mini · 3,8B", "Pequeño y listo", "Q4", "2,3 GB", "4 GB RAM", "~26 tok/s", "4k", Color(0xFF9BE15D), true),
+    ModeloLocal("gemma2-2b", "Gemma 2 · 2B", "El que menos batería gasta", "Q4", "1,6 GB", "3 GB RAM", "~38 tok/s", "8k", Color(0xFFFF5C8A), true),
+    ModeloLocal("deepseek-coder", "DeepSeek Coder · 6,7B", "Especialista en código", "Q4_K_M", "3,8 GB", "6 GB RAM", "~20 tok/s", "16k", Color(0xFF00D1B2), false)
+)
+
+val mensajesEjemplo: List<Mensaje> = listOf(
+    Mensaje(
+        id = 1,
+        rol = Rol.Usuario,
+        texto = "Te paso mi proyecto, ¿me resumes qué hace?",
+        adjuntos = listOf(Adjunto(TipoAdjunto.Zip, "proyecto.zip", "12,4 MB"))
+    ),
+    Mensaje(
+        id = 2,
+        rol = Rol.Ia,
+        modeloNombre = "Qwen 2.5 · 7B",
+        texto = "Claro. Es una app de notas con tres piezas:\n" +
+            "• Editor con guardado automático\n" +
+            "• Base de datos local con Room\n" +
+            "• Sincronización opcional por Wi-Fi\n\n" +
+            "El punto de entrada es este:\n" +
+            "```kotlin\n" +
+            "fun main() {\n" +
+            "    val app = NotasApp()\n" +
+            "    app.iniciar()\n" +
+            "}\n" +
+            "```\n" +
+            "Todo se procesó en tu teléfono, sin enviar el ZIP a ningún servidor."
+    )
 )
 
 // ---------------------------------------------------------------------------
@@ -246,6 +268,7 @@ fun PantallaIaLocal(
     modifier: Modifier = Modifier,
     modelosIniciales: List<ModeloLocal> = listOf(modeloPendiente),
     mensajesIniciales: List<Mensaje> = emptyList(),
+    respuestaDemo: Boolean = false,
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal) -> Unit = { _, _, _ -> },
     onAdjuntar: (TipoAdjunto) -> Unit = {},
     onSeleccionarModelo: (ModeloLocal) -> Unit = {},
@@ -302,9 +325,38 @@ fun PantallaIaLocal(
             }
         }
 
+        // Descarga simulada de un modelo
+        LaunchedEffect(descargandoId) {
+            val id = descargandoId ?: return@LaunchedEffect
+            progresoDescarga = 0f
+            while (progresoDescarga < 1f) {
+                delay(90)
+                progresoDescarga = (progresoDescarga + 0.04f).coerceAtMost(1f)
+            }
+            modelos = modelos.map { if (it.id == id) it.copy(descargado = true) else it }
+            descargandoId = null
+        }
+
         // Desplaza la conversación al final cuando llega un mensaje
         LaunchedEffect(mensajes.size, mensajes.lastOrNull()?.texto?.length) {
             if (mensajes.isNotEmpty()) estadoLista.animateScrollToItem(mensajes.lastIndex)
+        }
+
+        fun respuestaDeEjemplo(prompt: String): String = when {
+            prompt.contains("zip", ignoreCase = true) ->
+                "He revisado el ZIP en tu dispositivo. Contiene el código fuente y un README; " +
+                    "el módulo principal es el que concentra casi toda la lógica. ¿Quieres que te " +
+                    "explique algún archivo en concreto?"
+            prompt.contains("foto", ignoreCase = true) || prompt.contains("imagen", ignoreCase = true) ->
+                "En la foto se ve una escena bien iluminada con el sujeto en el centro. " +
+                    "Si quieres, te la describo con más detalle o te ayudo a ponerle un pie de foto."
+            prompt.contains("código", ignoreCase = true) || prompt.contains("codigo", ignoreCase = true) ->
+                "Claro, algo así en Kotlin:\n```kotlin\nfun saludar(nombre: String): String =\n    \"Hola, \$nombre\"\n```\n" +
+                    "Dime qué quieres que haga y lo adaptamos."
+            else ->
+                "Entendido. Estoy corriendo en tu teléfono con ${modelo.nombre}, así que esto " +
+                    "no ha salido de aquí. Cuando conectes tu motor local, esta respuesta vendrá " +
+                    "del modelo de verdad, token a token."
         }
 
         fun enviar(textoBruto: String) {
@@ -321,7 +373,23 @@ fun PantallaIaLocal(
             adjuntos = emptyList()
             onEnviarMensaje(limpio, adjuntosEnviados, modelo)
 
-
+            if (respuestaDemo) {
+                generando = true
+                trabajoGeneracion = alcance.launch {
+                    delay(750) // «pensando»
+                    val idRespuesta = System.nanoTime()
+                    val completa = respuestaDeEjemplo(limpio)
+                    mensajes = mensajes + Mensaje(idRespuesta, Rol.Ia, "", modeloNombre = modelo.nombre)
+                    var i = 0
+                    while (i < completa.length) {
+                        i = (i + 3).coerceAtMost(completa.length)
+                        val parcial = completa.substring(0, i)
+                        mensajes = mensajes.map { if (it.id == idRespuesta) it.copy(texto = parcial) else it }
+                        delay(14)
+                    }
+                    generando = false
+                }
+            }
         }
 
         fun detenerGeneracion() {
@@ -439,7 +507,8 @@ fun PantallaIaLocal(
                         if (duracion >= 8) {
                             enviar("Nota de voz · ${formatoTiempo(duracion)}")
                         } else {
-                            texto = "La grabación se detuvo. La transcripción local aún no está integrada."
+                            // TODO: sustituye por la transcripción real en el dispositivo.
+                            texto = "Hola, esto es una nota de voz transcrita en tu teléfono."
                         }
                     },
                     onEnviar = { enviar(texto) }
@@ -457,6 +526,8 @@ fun PantallaIaLocal(
                 HojaAdjuntar { tipo ->
                     mostrarAdjuntar = false
                     onAdjuntar(tipo)
+                    // TODO: en tu app, añade el adjunto cuando el selector devuelva el Uri.
+                    adjuntos = adjuntos + Adjunto(tipo, tipo.ejemploNombre, tipo.ejemploTamano)
                 }
             }
         }
@@ -478,7 +549,7 @@ fun PantallaIaLocal(
                         mostrarModelos = false
                         onSeleccionarModelo(elegido)
                     },
-                    onDescargar = { /* El gestor real de modelos aún no está integrado. */ }
+                    onDescargar = { /* Gestor de modelos pendiente de integración. */ }
                 )
             }
         }
@@ -727,7 +798,7 @@ private fun BurbujaMensaje(mensaje: Mensaje, acento: Color, onLeerRespuesta: (St
                     IconButton(onClick = { onLeerRespuesta(mensaje.texto) }, modifier = Modifier.size(34.dp)) {
                         Icon(Icons.Filled.VolumeUp, contentDescription = "Leer respuesta con Dora", tint = Gris, modifier = Modifier.size(18.dp))
                     }
-                    IconButton(onClick = { /* La regeneración requiere un motor de IA conectado. */ }, modifier = Modifier.size(34.dp)) {
+                    IconButton(onClick = { /* Regenerar requiere conectar el motor LLM. */ }, modifier = Modifier.size(34.dp)) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Regenerar", tint = Gris, modifier = Modifier.size(18.dp))
                     }
                 }
@@ -932,3 +1003,403 @@ private fun BandejaEscritura(
                                 Icon(
                                     Icons.Filled.KeyboardArrowDown,
                                     contentDescription = null,
+                                    tint = Gris,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        BotonCirculo(
+                            icono = Icons.Filled.Mic,
+                            descripcion = "Grabar audio",
+                            fondo = Negro,
+                            borde = Borde,
+                            tinte = Blanco,
+                            onClick = onMicrofono
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        BotonCirculo(
+                            icono = Icons.Filled.ArrowUpward,
+                            descripcion = "Enviar",
+                            fondo = if (puedeEnviar) Blanco else Borde,
+                            borde = if (puedeEnviar) Blanco else Borde,
+                            tinte = if (puedeEnviar) Negro else Gris,
+                            onClick = { if (puedeEnviar) onEnviar() }
+                        )
+                    }
+                }
+            }
+        }
+        Text(
+            "La IA corre en tu teléfono. Nada sale de aquí.",
+            modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
+            fontSize = 11.sp,
+            color = Gris,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun BotonCirculo(
+    icono: ImageVector,
+    descripcion: String,
+    fondo: Color,
+    borde: Color,
+    tinte: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = fondo,
+        border = BorderStroke(1.dp, borde),
+        modifier = Modifier.size(40.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icono, contentDescription = descripcion, tint = tinte, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun ChipAdjunto(adjunto: Adjunto, onQuitar: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Negro,
+        border = BorderStroke(1.dp, BordeFuerte)
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(adjunto.tipo.color),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(adjunto.tipo.icono, contentDescription = null, tint = Negro, modifier = Modifier.size(15.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Text(adjunto.nombre, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(adjunto.tamano, fontSize = 10.sp, color = Gris)
+            }
+            IconButton(onClick = onQuitar, modifier = Modifier.size(30.dp)) {
+                Icon(Icons.Filled.Close, contentDescription = "Quitar adjunto", tint = Gris, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilaGrabacion(
+    acento: Color,
+    segundos: Int,
+    onCancelar: () -> Unit,
+    onDetener: () -> Unit
+) {
+    val transicion = rememberInfiniteTransition(label = "onda")
+    val fase by transicion.animateFloat(
+        initialValue = 0f,
+        targetValue = (Math.PI * 2).toFloat(),
+        animationSpec = infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Restart),
+        label = "faseOnda"
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BotonCirculo(Icons.Filled.Close, "Cancelar grabación", Negro, Borde, Blanco, onCancelar)
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.size(9.dp).clip(CircleShape).background(Color(0xFFFF5C8A)))
+        Spacer(Modifier.width(8.dp))
+        Text(formatoTiempo(segundos), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(12.dp))
+        // Forma de onda animada
+        Row(
+            modifier = Modifier.weight(1f).height(28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            repeat(24) { i ->
+                val altura = 6 + (sin(fase + i * 0.55f) * 0.5f + 0.5f) * 20
+                Box(
+                    Modifier
+                        .width(3.dp)
+                        .height(altura.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(acento)
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        BotonCirculo(Icons.Filled.Stop, "Detener grabación", Blanco, Blanco, Negro, onDetener)
+    }
+}
+
+private fun formatoTiempo(segundos: Int): String =
+    "%d:%02d".format(segundos / 60, segundos % 60)
+
+// ---------------------------------------------------------------------------
+// Hoja de adjuntar
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun HojaAdjuntar(onElegir: (TipoAdjunto) -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp)) {
+        Text("Adjuntar", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
+        Text("El archivo se procesa en tu teléfono", fontSize = 12.sp, color = Gris)
+        Spacer(Modifier.height(18.dp))
+        TipoAdjunto.entries.chunked(3).forEach { fila ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                fila.forEach { tipo ->
+                    Surface(
+                        onClick = { onElegir(tipo) },
+                        shape = RoundedCornerShape(18.dp),
+                        color = Negro,
+                        border = BorderStroke(1.dp, Borde),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(tipo.color),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(tipo.icono, contentDescription = null, tint = Negro, modifier = Modifier.size(22.dp))
+                            }
+                            Spacer(Modifier.height(9.dp))
+                            Text(tipo.etiqueta, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Hoja de modelos
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun HojaModelos(
+    modelos: List<ModeloLocal>,
+    modeloEnUso: ModeloLocal,
+    descargandoId: String?,
+    progresoDescarga: Float,
+    onSeleccionar: (ModeloLocal) -> Unit,
+    onDescargar: (ModeloLocal) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 8.dp)
+    ) {
+        Text("Modelos locales", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
+        Text("Guardados en tu teléfono · funcionan sin internet", fontSize = 12.sp, color = Gris)
+        Spacer(Modifier.height(16.dp))
+
+        modelos.forEach { modelo ->
+            val enUso = modelo.id == modeloEnUso.id
+            val descargando = modelo.id == descargandoId
+            Surface(
+                onClick = { if (modelo.descargado) onSeleccionar(modelo) },
+                shape = RoundedCornerShape(18.dp),
+                color = Negro,
+                border = BorderStroke(1.dp, if (enUso) modelo.color else Borde),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(modelo.color))
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(modelo.nombre, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(modelo.detalle, fontSize = 12.sp, color = Gris)
+                        }
+                        when {
+                            enUso -> Etiqueta("En uso", fondo = Blanco, textoColor = Negro, borde = Blanco)
+                            modelo.descargado -> Icon(
+                                Icons.Filled.Check,
+                                contentDescription = "Descargado",
+                                tint = Gris,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            descargando -> Text(
+                                "${(progresoDescarga * 100).toInt()}%",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = modelo.color
+                            )
+                            else -> Button(
+                                onClick = { onDescargar(modelo) },
+                                shape = RoundedCornerShape(20.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Blanco, contentColor = Negro),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                modifier = Modifier.height(36.dp)
+                            ) {
+                                Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(modelo.tamano, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "${modelo.cuantizacion} · ${modelo.tamano} · ${modelo.ram} · ${modelo.velocidad} · contexto ${modelo.contexto}",
+                        fontSize = 11.sp,
+                        color = Gris
+                    )
+                    if (descargando) {
+                        Spacer(Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { progresoDescarga },
+                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+                            color = modelo.color,
+                            trackColor = Borde
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+
+        Surface(
+            onClick = { /* TODO: selector de archivo .gguf */ },
+            shape = RoundedCornerShape(18.dp),
+            color = Negro,
+            border = BorderStroke(1.dp, BordeFuerte),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, tint = Gris, modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Añadir modelo (.gguf)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Gris)
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Cajón de historial
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun CajonHistorial(
+    modelo: ModeloLocal,
+    acento: Color,
+    onNuevoChat: () -> Unit,
+    onElegirChat: () -> Unit
+) {
+    var busqueda by remember { mutableStateOf("") }
+    val hoy = listOf("Resumen del proyecto ZIP", "Ideas para la app de voces", "Correo para el cliente")
+    val ayer = listOf("Explicación de corrutinas", "Receta con lo que hay en casa")
+
+    ModalDrawerSheet(
+        drawerContainerColor = Superficie,
+        drawerContentColor = Blanco,
+        modifier = Modifier.width(300.dp).fillMaxHeight()
+    ) {
+        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+            Text("Chats", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
+            Spacer(Modifier.height(14.dp))
+            OutlinedTextField(
+                value = busqueda,
+                onValueChange = { busqueda = it },
+                placeholder = { Text("Buscar chats", color = Gris, fontSize = 14.sp) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Gris, modifier = Modifier.size(19.dp)) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = BordeFuerte,
+                    unfocusedBorderColor = Borde,
+                    focusedContainerColor = Negro,
+                    unfocusedContainerColor = Negro,
+                    cursorColor = acento,
+                    focusedTextColor = Blanco,
+                    unfocusedTextColor = Blanco
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = onNuevoChat,
+                shape = RoundedCornerShape(26.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Blanco, contentColor = Negro),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            ) {
+                Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Nuevo chat", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+            }
+            Spacer(Modifier.height(20.dp))
+
+            Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                GrupoChats("Hoy", hoy.filter { it.contains(busqueda, ignoreCase = true) }, onElegirChat)
+                GrupoChats("Ayer", ayer.filter { it.contains(busqueda, ignoreCase = true) }, onElegirChat)
+            }
+
+            HorizontalDivider(color = Borde)
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(acento))
+                Spacer(Modifier.width(9.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(modelo.nombre, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Modelos: 13,6 GB en el teléfono", fontSize = 11.sp, color = Gris)
+                }
+                IconButton(onClick = { /* TODO: ajustes */ }, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Gris, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GrupoChats(titulo: String, chats: List<String>, onElegirChat: () -> Unit) {
+    if (chats.isEmpty()) return
+    Text(titulo, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Gris)
+    Spacer(Modifier.height(8.dp))
+    chats.forEach { chat ->
+        Surface(
+            onClick = onElegirChat,
+            shape = RoundedCornerShape(14.dp),
+            color = Color.Transparent,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                chat,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp),
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+}
+
+// ---------------------------------------------------------------------------
+// Vista previa
+// ---------------------------------------------------------------------------
+
+@Preview(showBackground = true, backgroundColor = 0xFF000000, widthDp = 390, heightDp = 844)
+@Composable
+private fun VistaPreviaPantallaIaLocal() {
+    PantallaIaLocal()
+}
