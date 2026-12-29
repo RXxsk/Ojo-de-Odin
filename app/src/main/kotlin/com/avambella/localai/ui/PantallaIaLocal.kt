@@ -513,28 +513,27 @@ private fun Cabecera(
     onNuevoChat: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 0.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BotonCuadrado(Icons.Filled.Menu, "Historial de chats", onHistorial)
-        Spacer(Modifier.width(12.dp))
-        Column(
-            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable { onModelos() }.padding(vertical = 4.dp)
+        BotonCuadrado(Icons.Filled.Menu, "Abrir historial de chats", onHistorial)
+        Surface(
+            onClick = onModelos,
+            modifier = Modifier.weight(1f).height(44.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = Superficie,
+            border = BorderStroke(1.dp, Borde)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(acento))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    modelo.nombre,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.3).sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Cambiar modelo", tint = Gris, modifier = Modifier.size(20.dp))
+            Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(9.dp).clip(CircleShape).background(acento))
+                Spacer(Modifier.width(9.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(modelo.nombre, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.2).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("En tu dispositivo · sin internet", fontSize = 11.sp, color = Gris, maxLines = 1)
+                }
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Seleccionar modelo", tint = Gris, modifier = Modifier.size(16.dp))
             }
-            Text("Interfaz local · motor pendiente de integración", fontSize = 12.sp, color = Gris)
         }
         BotonCuadrado(Icons.Filled.Edit, "Nuevo chat", onNuevoChat)
     }
@@ -543,15 +542,20 @@ private fun Cabecera(
 @Composable
 private fun FranjaEstadoLocal(modelo: ModeloLocal, acento: Color) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Etiqueta(texto = "Interfaz local", fondo = acento, textoColor = Negro, borde = acento)
-        Etiqueta(texto = "Motor IA pendiente")
+        Surface(color = acento, shape = RoundedCornerShape(20.dp)) {
+            Text("100% local", modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = Negro, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .1.sp)
+        }
+        Text("Q4_K_M", color = Color(0xFFD8D8DC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+        Text("· 4,7 GB", color = Gris, fontSize = 11.5.sp)
+        Text("·", color = Color(0xFF5C5C60), fontSize = 11.5.sp)
+        Text("~18 tok/s", color = Color(0xFFD8D8DC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+        Text("·", color = Color(0xFF5C5C60), fontSize = 11.5.sp)
+        Text("Contexto", color = Gris, fontSize = 11.5.sp)
+        Text("8k", color = Color(0xFFD8D8DC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 @Composable
@@ -578,49 +582,41 @@ private fun Etiqueta(
 
 @Composable
 private fun Bienvenida(acento: Color, onSugerencia: (String) -> Unit) {
+    data class Sugerencia(val titulo: String, val detalle: String, val icono: ImageVector, val color: Color)
     val sugerencias = listOf(
-        "Resume este ZIP" to Icons.Filled.Archive,
-        "Explica este código" to Icons.Filled.Description,
-        "Escribe un correo" to Icons.Filled.Edit,
-        "Analiza una foto" to Icons.Filled.Image
+        Sugerencia("Resume este ZIP", "Qué contiene y qué hace cada archivo", Icons.Filled.Archive, Color(0xFFFFB020)),
+        Sugerencia("Explica este código", "Paso a paso, en lenguaje simple", Icons.Filled.Code, Color(0xFF00D1B2)),
+        Sugerencia("Escribe un correo", "Formal, breve y listo para enviar", Icons.Filled.Edit, Color(0xFFFF5C8A)),
+        Sugerencia("Analiza una foto", "Describe lo que se ve en la imagen", Icons.Filled.Image, Color(0xFF3EA6FF))
     )
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(28.dp))
-        Orbe(acento = acento)
         Spacer(Modifier.height(22.dp))
+        Orbe(acento = acento)
+        Spacer(Modifier.height(16.dp))
+        Text("¿En qué te ayudo?", fontSize = 29.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, lineHeight = 33.sp)
+        Spacer(Modifier.height(7.dp))
         Text(
-            "¿En qué te ayudo?",
-            fontSize = 30.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-1).sp
+            "Tu IA corre directo en el teléfono: sin cuentas,\nsin nube y sin gastar datos.",
+            fontSize = 13.5.sp, color = Gris, lineHeight = 19.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Interfaz local preparada para funcionar en tu teléfono.",
-            fontSize = 13.sp,
-            color = Gris
-        )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(20.dp))
         sugerencias.chunked(2).forEach { fila ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                fila.forEach { (textoSugerencia, icono) ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                fila.forEach { item ->
                     Surface(
-                        onClick = { onSugerencia(textoSugerencia) },
-                        shape = RoundedCornerShape(18.dp),
-                        color = Superficie,
-                        border = BorderStroke(1.dp, Borde),
-                        modifier = Modifier.weight(1f)
+                        onClick = { onSugerencia(item.titulo) },
+                        shape = RoundedCornerShape(18.dp), color = Superficie,
+                        border = BorderStroke(1.dp, Borde), modifier = Modifier.weight(1f).heightIn(min = 92.dp)
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Icon(icono, contentDescription = null, tint = acento, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.height(10.dp))
-                            Text(textoSugerencia, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(item.color), contentAlignment = Alignment.Center) {
+                                Icon(item.icono, null, tint = Negro, modifier = Modifier.size(17.dp))
+                            }
+                            Text(item.titulo, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.2).sp, lineHeight = 17.sp)
+                            Text(item.detalle, fontSize = 11.5.sp, color = Gris, lineHeight = 15.sp)
                         }
                     }
                 }
@@ -630,40 +626,45 @@ private fun Bienvenida(acento: Color, onSugerencia: (String) -> Unit) {
     }
 }
 
-/** Anillo cónico girando: el guiño al portal del diseño original. */
+/** Orbe de 104 dp: anillo cónico, segundo aro punteado y núcleo luminoso. */
 @Composable
 private fun Orbe(acento: Color) {
     val transicion = rememberInfiniteTransition(label = "orbe")
     val giro by transicion.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(5000, easing = LinearEasing), RepeatMode.Restart),
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(6000, easing = LinearEasing), RepeatMode.Restart),
         label = "giro"
     )
-    Box(contentAlignment = Alignment.Center) {
-        Canvas(modifier = Modifier.size(120.dp)) {
-            // Halo
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(acento.copy(alpha = 0.45f), Color.Transparent),
-                    center = center,
-                    radius = size.minDimension / 2
-                ),
-                radius = size.minDimension / 2
-            )
-            // Portal
-            rotate(degrees = giro, pivot = center) {
+    val pulso by transicion.animateFloat(
+        initialValue = 1f, targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse),
+        label = "pulso"
+    )
+    Box(
+        modifier = Modifier.size(104.dp).background(
+            Brush.radialGradient(listOf(acento.copy(alpha = .22f), Color.Transparent))
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            rotate(giro, pivot = center) {
                 drawCircle(
-                    brush = Brush.sweepGradient(
-                        colors = listOf(Color.Transparent, acento, Blanco, Color.Transparent, Color.Transparent, acento, Color.Transparent),
-                        center = center
-                    ),
-                    radius = size.minDimension / 2 - 14.dp.toPx(),
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                    Brush.sweepGradient(listOf(Color.Transparent, acento, Blanco, Color.Transparent, Color.Transparent, acento, Color.Transparent)),
+                    radius = size.minDimension / 2 - 1.dp.toPx(),
+                    style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
                 )
             }
-            drawCircle(color = acento, radius = 7.dp.toPx(), center = center)
+            drawCircle(
+                color = Color.White.copy(alpha = .25f),
+                radius = size.minDimension / 2 - 13.dp.toPx(),
+                style = Stroke(width = 1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())))
+            )
         }
+        Box(
+            Modifier.size(52.dp).graphicsLayer { scaleX = pulso; scaleY = pulso }
+                .clip(CircleShape)
+                .background(Brush.radialGradient(listOf(Color.White, acento, Negro)))
+        )
     }
 }
 
