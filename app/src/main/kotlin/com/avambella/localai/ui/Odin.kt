@@ -296,7 +296,7 @@ fun Odin(
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal, onToken: (String) -> Unit, onComplete: (Boolean) -> Unit) -> Unit = { _, _, _, _, onComplete -> onComplete(false) },
     onCancelarGeneracion: () -> Unit = {},
     onAdjuntar: (TipoAdjunto) -> Unit = {},
-    onSeleccionarModelo: (ModeloLocal) -> Unit = {},
+    onSeleccionarModelo: (ModeloLocal, (Boolean) -> Unit) -> Unit = { _, complete -> complete(true) },
     onImportarModelo: () -> Unit = {},
     onDescargarModelo: (ModeloCatalogo, (Float) -> Unit, (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
     onIniciarGrabacion: () -> Unit = {},
@@ -563,9 +563,16 @@ fun Odin(
                     catalogo = CATALOGO_MODELOS,
                     onDescargar = onDescargarModelo,
                     onSeleccionar = { elegido ->
-                        modelo = elegido
-                        mostrarModelos = false
-                        onSeleccionarModelo(elegido)
+                        if (elegido.id == modelo.id) {
+                            mostrarModelos = false
+                        } else {
+                            onSeleccionarModelo(elegido) { cargado ->
+                                if (cargado) {
+                                    modelo = elegido
+                                    mostrarModelos = false
+                                }
+                            }
+                        }
                     },
                     onImportar = onImportarModelo
                 )
