@@ -3,6 +3,7 @@ package com.avambella.localai.app.agent
 import com.avambella.localai.agent.ToolDescriptor
 import com.avambella.localai.agent.ToolHandler
 import com.avambella.localai.agent.ToolRegistry
+import com.avambella.localai.mcp.McpConnectionState
 import com.avambella.localai.mcp.McpServerConfig
 import com.avambella.localai.mcp.McpSession
 import com.avambella.localai.mcp.McpToolCall
@@ -17,7 +18,7 @@ import org.json.JSONObject
 object McpToolRegistryFactory {
     fun create(server: McpServerConfig, session: McpSession, tools: List<McpToolDefinition>): ToolRegistry {
         require(server.enabled) { "MCP server is disabled" }
-        require(session.state.name == "READY") { "MCP session is not ready" }
+        require(session.state == McpConnectionState.READY) { "MCP session is not ready" }
         val handlers = LinkedHashMap<ToolDescriptor, ToolHandler>()
         val seenNames = HashSet<String>()
 
