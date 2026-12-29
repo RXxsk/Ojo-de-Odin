@@ -1,0 +1,11 @@
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:propertyName="scaleY" android:duration="3000" android:valueType="floatType"
+    android:repeatCount="infinite" android:repeatMode="restart">
+    <propertyValuesHolder android:propertyName="scaleY">
+        <keyframe android:fraction="0" android:value="1" />
+        <keyframe android:fraction="0.68" android:value="1" />
+        <keyframe android:fraction="0.76" android:value="0.06" />
+        <keyframe android:fraction="0.84" android:value="1" />
+        <keyframe android:fraction="1" android:value="1" />
+    </propertyValuesHolder>
+</objectAnimator>
