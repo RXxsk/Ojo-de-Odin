@@ -4,7 +4,7 @@ use jni::JNIEnv;
 
 #[no_mangle]
 pub extern "system" fn Java_com_avambella_localai_bridge_NativeCore_nativeVersion(
-    mut env: JNIEnv,
+    env: JNIEnv,
     _class: JClass,
 ) -> jstring {
     env.new_string("0.1.0")
