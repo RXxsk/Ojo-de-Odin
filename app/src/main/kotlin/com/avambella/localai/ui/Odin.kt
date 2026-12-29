@@ -592,12 +592,13 @@ private fun Cabecera(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FranjaEstadoLocal(modelo: ModeloLocal, acento: Color) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(modelo.cuantizacion, color = Color(0xFFD8D8DC), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
         Text("· ${modelo.tamano}", color = Gris, fontSize = 11.5.sp)
@@ -653,7 +654,6 @@ private fun Bienvenida(acento: Color, onSugerencia: (String) -> Unit) {
         )
         Spacer(Modifier.height(16.dp))
         Text("¿En qué te ayudo?", fontSize = 29.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, lineHeight = 33.sp)
-        Spacer(Modifier.height(7.dp))
         Spacer(Modifier.height(20.dp))
         sugerencias.chunked(2).forEach { fila ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -778,20 +778,43 @@ private fun BurbujaMensaje(mensaje: Mensaje, acento: Color, onLeerRespuesta: (St
                 TarjetaAdjunto(adjunto)
                 Spacer(Modifier.height(6.dp))
             }
-            TextoConCodigo(mensaje.texto)
+            Surface(
+                shape = RoundedCornerShape(topStart = 6.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
+                color = Superficie,
+                border = BorderStroke(1.dp, Borde),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(horizontal = 15.dp, vertical = 13.dp)) {
+                    TextoConCodigo(mensaje.texto)
+                }
+            }
             if (mensaje.texto.isNotEmpty()) {
-                Row(modifier = Modifier.padding(top = 6.dp)) {
-                    IconButton(
-                        onClick = { portapapeles.setText(AnnotatedString(mensaje.texto)) },
-                        modifier = Modifier.size(34.dp)
+                Row(
+                    modifier = Modifier.padding(top = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                            portapapeles.setText(AnnotatedString(mensaje.texto))
+                        }.padding(horizontal = 9.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Filled.ContentCopy, contentDescription = "Copiar", tint = Gris, modifier = Modifier.size(17.dp))
+                        Icon(Icons.Filled.ContentCopy, contentDescription = null, tint = Gris, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Copiar", color = Gris, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    IconButton(onClick = { onLeerRespuesta(mensaje.texto) }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Filled.VolumeUp, contentDescription = "Leer respuesta con Dora", tint = Gris, modifier = Modifier.size(18.dp))
+                    Row(
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                            /* Regenerar requiere conectar el motor LLM. */
+                        }.padding(horizontal = 9.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null, tint = Gris, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Regenerar", color = Gris, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    IconButton(onClick = { /* Regenerar requiere conectar el motor LLM. */ }, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Regenerar", tint = Gris, modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { onLeerRespuesta(mensaje.texto) }, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Filled.VolumeUp, contentDescription = "Leer respuesta con Dora", tint = Gris, modifier = Modifier.size(17.dp))
                     }
                 }
             }
