@@ -108,6 +108,9 @@ class McpClientManager(context: Context) {
         if (!providerName.matches(Regex("^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$"))) {
             return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
         }
+        if (providerTools().none { it.name == providerName }) {
+            return ToolExecutionResult.Rejected(com.avambella.localai.agent.ToolRejection.NOT_REGISTERED)
+        }
         val match = connectedTools.entries.asSequence()
             .filter { sessions[it.key]?.state == McpConnectionState.READY }
             .flatMap { (serverId, tools) -> tools.asSequence().map { serverId to it } }
