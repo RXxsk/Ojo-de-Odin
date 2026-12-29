@@ -57,20 +57,7 @@ class McpServerRepository(context: Context) {
     private fun validate(server: McpServerConfig) {
         require(ID_PATTERN.matches(server.id)) { "Invalid MCP server id" }
         require(server.name.isNotBlank() && server.name.length <= 120) { "Invalid MCP server name" }
-        require(server.endpoint.length <= 2048) { "MCP endpoint is too long" }
-        val uri = try { java.net.URI(server.endpoint.trim()) } catch (_: Exception) {
-            throw IllegalArgumentException("MCP endpoint is invalid")
-        }
-        require(uri.host?.isNotBlank() == true && uri.userInfo == null &&
-            uri.query == null && uri.fragment == null) {
-            "MCP endpoint must not contain credentials, query, or fragment"
-        }
-        val host = uri.host.orEmpty().removePrefix("[").removeSuffix("]").lowercase()
-        require(uri.scheme.equals("https", true) ||
-            (uri.scheme.equals("http", true) &&
-                (host == "localhost" || host == "127.0.0.1" || host == "::1"))) {
-            "MCP endpoints must use HTTPS (HTTP is allowed only on loopback)"
-        }
+        McpEndpointPolicy.validate(server.endpoint)
     }
 
     private fun encode(server: McpServerConfig) = JSONObject().apply {
