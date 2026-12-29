@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import com.avambella.localai.app.LocalModelRepository
 import com.avambella.localai.bridge.NativeLlama
+import com.avambella.localai.bridge.NativeCore
 import com.avambella.localai.agent.AndroidCredentialVault
 import com.avambella.localai.agent.ApiProvider
 import com.avambella.localai.agent.OpenAiCompatibleClient
@@ -203,6 +204,29 @@ fun OdinRoot() {
                         )
                     }
                     conversations = withContext(Dispatchers.IO) { conversationStore.listConversations() }
+                }
+            },
+            onRunSlashCommand = { raw, activeModel, availableModels ->
+                val command = NativeCore.parseSlashCommand(raw)
+                    ?: return@Odin "No pude interpretar el comando. Revisa la sintaxis o usa /help."
+                if (command.arguments.isNotBlank()) {
+                    return@Odin "Este comando no acepta argumentos."
+                }
+                when (command.name) {
+                    "help" -> "Comandos disponibles:\n/help — muestra esta ayuda\n/models — lista modelos configurados\n/status — estado del modelo activo\n/skills — Skills habilitadas\n/new — crea una conversación\n/clear — limpia la conversación actual"
+                    "models" -> availableModels.takeIf { it.isNotEmpty() }
+                        ?.joinToString("\n") { "• " + it.nombre + if (it.id == activeModel.id) " (activo)" else "" }
+                        ?: "No hay modelos configurados."
+                    "status" -> "Modelo activo: " + activeModel.nombre +
+                        if (activeModel.remoteProviderId != null) "\nTipo: proveedor remoto HTTPS" else "\nTipo: inferencia local GGUF"
+                    "skills" -> withContext(Dispatchers.IO) {
+                        val enabled = skillRepository.listSkills().filter { it.enabled }
+                        if (enabled.isEmpty()) "No hay Skills habilitadas. Puedes importarlas desde Ajustes → Inteligencia → Skills."
+                        else "Skills habilitadas:\n" + enabled.joinToString("\n") { "• " + it.name }
+                    }
+                    "new" -> "__ODIN_NEW_CHAT__"
+                    "clear" -> "__ODIN_CLEAR_CHAT__"
+                    else -> "Comando desconocido: /" + command.name + ". Usa /help para ver los comandos disponibles."
                 }
             },
             onMessagesChanged = { changed ->
