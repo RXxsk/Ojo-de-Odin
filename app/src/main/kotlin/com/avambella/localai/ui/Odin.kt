@@ -295,6 +295,7 @@ fun Odin(
     modifier: Modifier = Modifier,
     modelosIniciales: List<ModeloLocal> = listOf(modeloPendiente),
     mensajesIniciales: List<Mensaje> = emptyList(),
+    onMessagesChanged: (List<Mensaje>) -> Unit = {},
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal, historial: List<Pair<String, String>>, onToken: (String) -> Unit, onComplete: (Boolean) -> Unit) -> Unit = { _, _, _, _, _, onComplete -> onComplete(false) },
     onCancelarGeneracion: () -> Unit = {},
     onAdjuntar: (TipoAdjunto) -> Unit = {},
@@ -345,6 +346,11 @@ fun Odin(
         LaunchedEffect(modelosIniciales) {
             modelos = modelosIniciales
             modelo = modelosIniciales.firstOrNull { it.descargado } ?: modeloPendiente
+        }
+
+        // Persist the transcript when it changes; the coordinator debounces disk writes.
+        LaunchedEffect(mensajes) {
+            onMessagesChanged(mensajes)
         }
 
         val acento by animateColorAsState(modelo.color, label = "acento")
