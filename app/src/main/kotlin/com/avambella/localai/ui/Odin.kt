@@ -56,10 +56,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -394,9 +396,10 @@ fun Odin(
             alcance.launch { estadoCajon.close() }
         }
 
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val bordeDispositivo = if (maxWidth >= 520.dp) Modifier.border(1.dp, Color(0xFF1A1A1A)) else Modifier
         ModalNavigationDrawer(
-            modifier = Modifier.widthIn(max = 430.dp).fillMaxHeight(),
+            modifier = Modifier.widthIn(max = 430.dp).fillMaxHeight().then(bordeDispositivo),
             drawerState = estadoCajon,
             drawerContent = {
                 CajonHistorial(
@@ -750,7 +753,7 @@ private fun BurbujaMensaje(mensaje: Mensaje, acento: Color, onLeerRespuesta: (St
                 Surface(
                     shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 6.dp),
                     color = Blanco,
-                    modifier = Modifier.fillMaxWidth(0.85f)
+                    modifier = Modifier.fillMaxWidth(0.86f)
                 ) {
                     Text(
                         mensaje.texto,
@@ -1020,7 +1023,7 @@ private fun BandejaEscritura(
                                 Box(Modifier.size(7.dp).clip(CircleShape).background(acento))
                                 Spacer(Modifier.width(7.dp))
                                 Text(
-                                    modelo.nombre.substringBefore(" ·"),
+                                    modelo.nombre,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -1174,7 +1177,7 @@ private fun HojaAdjuntar(onElegir: (TipoAdjunto) -> Unit) {
         Text("Adjuntar", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
         Text("El archivo se procesa en tu teléfono", fontSize = 12.sp, color = Gris)
         Spacer(Modifier.height(18.dp))
-        TipoAdjunto.entries.chunked(3).forEach { fila ->
+        TipoAdjunto.entries.chunked(2).forEach { fila ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1187,18 +1190,21 @@ private fun HojaAdjuntar(onElegir: (TipoAdjunto) -> Unit) {
                         border = BorderStroke(1.dp, Borde),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(vertical = 16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Row(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(11.dp)
                         ) {
                             Box(
-                                modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(tipo.color),
+                                modifier = Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(tipo.color),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(tipo.icono, contentDescription = null, tint = Negro, modifier = Modifier.size(22.dp))
+                                Icon(tipo.icono, contentDescription = null, tint = Negro, modifier = Modifier.size(19.dp))
                             }
-                            Spacer(Modifier.height(9.dp))
-                            Text(tipo.etiqueta, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Column(Modifier.weight(1f)) {
+                                Text(tipo.etiqueta, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.1).sp)
+                                Text(tipo.ejemploNombre, fontSize = 11.sp, color = Gris, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
@@ -1320,7 +1326,7 @@ private fun CajonHistorial(
     ModalDrawerSheet(
         drawerContainerColor = Superficie,
         drawerContentColor = Blanco,
-        modifier = Modifier.width(300.dp).fillMaxHeight()
+        modifier = Modifier.fillMaxWidth(0.84f).widthIn(max = 320.dp).fillMaxHeight()
     ) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
             Text("Chats", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp)
