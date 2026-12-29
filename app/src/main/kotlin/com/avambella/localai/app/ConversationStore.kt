@@ -140,6 +140,22 @@ class ConversationStore(context: Context) : SQLiteOpenHelper(
     }
 
     @Synchronized
+    fun renameConversation(conversationId: String, title: String): Boolean {
+        requireConversation(conversationId)
+        val normalized = title.trim().take(MAX_TITLE_CHARS)
+        require(normalized.isNotBlank()) { "Conversation title cannot be empty" }
+        return writableDatabase.update(
+            "conversations",
+            ContentValues().apply {
+                put("title", normalized)
+                put("updated_at", System.currentTimeMillis())
+            },
+            "id = ?",
+            arrayOf(conversationId)
+        ) > 0
+    }
+
+    @Synchronized
     fun deleteConversation(conversationId: String): Boolean {
         val db = writableDatabase
         db.beginTransaction()
