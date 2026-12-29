@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "com.avambella.localai.app"
     compileSdk = 36
+    ndkVersion = "28.2.13676358"
     defaultConfig {
         applicationId = "com.avambella.localai.app"
         minSdk = 28
