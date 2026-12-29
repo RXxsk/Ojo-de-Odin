@@ -145,12 +145,31 @@ Java_com_avambella_localai_bridge_NativeLlama_nativeGenerate(
     const llama_vocab *vocab = llama_model_get_vocab(g_model);
     if (vocab == nullptr) return JNI_FALSE;
 
-    const int32_t needed = llama_tokenize(vocab, prompt_text.c_str(),
-            static_cast<int32_t>(prompt_text.size()), nullptr, 0, true, true);
+    // Prefer the GGUF model's own chat template so role markers and assistant
+    // prefixes match the model family instead of hard-coding a prompt format.
+    std::string formatted_prompt = prompt_text;
+    const char *chat_template = llama_model_chat_template(g_model, nullptr);
+    if (chat_template != nullptr) {
+        const llama_chat_message message = {"user", prompt_text.c_str()};
+        const int32_t required = llama_chat_apply_template(
+                chat_template, &message, 1, true, nullptr, 0);
+        if (required > 0) {
+            std::vector<char> formatted(static_cast<size_t>(required) + 1);
+            const int32_t written = llama_chat_apply_template(
+                    chat_template, &message, 1, true, formatted.data(),
+                    static_cast<int32_t>(formatted.size()));
+            if (written > 0 && written <= static_cast<int32_t>(formatted.size())) {
+                formatted_prompt.assign(formatted.data(), static_cast<size_t>(written));
+            }
+        }
+    }
+
+    const int32_t needed = llama_tokenize(vocab, formatted_prompt.c_str(),
+            static_cast<int32_t>(formatted_prompt.size()), nullptr, 0, true, true);
     if (needed == INT32_MIN || needed >= 0) return JNI_FALSE;
     std::vector<llama_token> tokens(static_cast<size_t>(-needed));
-    if (tokens.empty() || llama_tokenize(vocab, prompt_text.c_str(),
-            static_cast<int32_t>(prompt_text.size()), tokens.data(),
+    if (tokens.empty() || llama_tokenize(vocab, formatted_prompt.c_str(),
+            static_cast<int32_t>(formatted_prompt.size()), tokens.data(),
             static_cast<int32_t>(tokens.size()), true, true) < 0) {
         return JNI_FALSE;
     }
