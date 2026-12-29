@@ -42,3 +42,19 @@ No se fuerza `-march` global: el binario debe conservar compatibilidad con la CP
 5. Conectar ViewModel/Compose sin modificar el diseño HTML ni los SVG originales.
 
 Referencia upstream: https://github.com/ggml-org/llama.cpp/blob/master/docs/android.md
+
+
+## Estado de carga GGUF (siguiente incremento)
+
+El puente JNI ahora implementa una sesión de un solo modelo:
+
+- Carga GGUF desde una ruta legible por la aplicación.
+- Inicializa el backend una sola vez por proceso.
+- Crea un contexto CPU con ventana solicitada limitada entre 512 y 2.048 tokens.
+- Limita el tamaño de batch inicial a 128.
+- Ajusta los hilos de forma conservadora a partir del hardware disponible (máximo 6).
+- Libera el contexto antes de liberar el modelo y serializa carga/descarga/consulta con mutex.
+
+API Kotlin: `NativeLlama.loadModel(path, contextSize)`, `isModelLoaded()` y `unloadModel()`.
+
+**Importante:** `loadModel` es bloqueante y debe ejecutarse en un dispatcher de trabajo, nunca en el hilo principal. Esta etapa todavía no genera tokens, no ofrece streaming ni cancelación. La interfaz no debe marcar un modelo como listo hasta validar también una generación de prueba.
