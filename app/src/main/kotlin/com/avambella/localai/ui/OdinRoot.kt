@@ -64,6 +64,7 @@ fun OdinRoot() {
                         modelos = listOf(toUiModel(stored))
                         Toast.makeText(context, "Modelo GGUF cargado correctamente", Toast.LENGTH_LONG).show()
                     } else {
+                        modelos = emptyList()
                         Toast.makeText(
                             context,
                             "El archivo se importó, pero llama.cpp no pudo cargarlo. Comprueba que sea compatible y que haya memoria disponible.",
