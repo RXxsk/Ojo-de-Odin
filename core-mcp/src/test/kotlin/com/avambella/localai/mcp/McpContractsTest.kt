@@ -1,0 +1,53 @@
+package com.avambella.localai.mcp
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class McpContractsTest {
+    @Test
+    fun serverConfigRejectsUnsafeIdentifiersAndInvalidTimeouts() {
+        assertThrows(IllegalArgumentException::class.java) {
+            McpServerConfig("../outside", "Example", "https://example.com/mcp")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            McpServerConfig("example", "Example", "https://example.com/mcp", requestTimeoutMs = 0)
+        }
+    }
+
+    @Test
+    fun serverConfigAcceptsBoundedValidValues() {
+        val config = McpServerConfig(
+            id = "local-mcp",
+            name = "Local MCP",
+            endpoint = "http://127.0.0.1:8080/mcp"
+        )
+        assertEquals("local-mcp", config.id)
+        assertEquals(30_000, config.requestTimeoutMs)
+    }
+
+    @Test
+    fun toolDefinitionRejectsInvalidNamesAndOversizedSchema() {
+        assertThrows(IllegalArgumentException::class.java) {
+            McpToolDefinition("../read", "Read files", "{}")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            McpToolDefinition("read_file", "Read files", "x".repeat(64 * 1024 + 1))
+        }
+    }
+
+    @Test
+    fun toolCallBoundsArgumentsAndValidatesName() {
+        assertThrows(IllegalArgumentException::class.java) {
+            McpToolCall(" ", "{}")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            McpToolCall("read_file", "x".repeat(64 * 1024 + 1))
+        }
+    }
+
+    @Test
+    fun defaultConnectionStateIsExplicitlyDisconnected() {
+        assertEquals(McpConnectionState.DISCONNECTED, McpConnectionState.values().first())
+    }
+}
