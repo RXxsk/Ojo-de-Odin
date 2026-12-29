@@ -32,11 +32,10 @@ package com.avambella.localai.ui
  *   }
  *
  * Notas de integración:
- * - Es interfaz con datos y respuestas de ejemplo (respuestaDemo = true).
- *   Pon respuestaDemo = false cuando conectes tu motor y alimenta los
- *   mensajes desde tu ViewModel.
- * - Adjuntar añade un chip de ejemplo; sustitúyelo por el Uri real que
- *   devuelva tu selector de archivos.
+ * - No genera respuestas ficticias ni simula descargas de modelos.
+ * - El motor LLM debe alimentar los mensajes desde su ViewModel.
+ * - Los selectores de archivos y la captura de micrófono se conectarán
+ *   mediante los callbacks de esta pantalla.
  * - Para grabar audio real necesitas el permiso RECORD_AUDIO en el manifiesto
  *   y pedirlo en tiempo de ejecución antes de onIniciarGrabacion.
  * - La tipografía usa SansSerif; si añades Inter a res/font, cambia
@@ -223,41 +222,18 @@ data class Mensaje(
     val modeloNombre: String? = null
 )
 
-val modelosEjemplo: List<ModeloLocal> = listOf(
-    ModeloLocal("qwen25-7b", "Qwen 2.5 · 7B", "Instruct, el más equilibrado", "Q4_K_M", "4,7 GB", "6 GB RAM", "~18 tok/s", "8k", Color(0xFF8B6CFF), true),
-    ModeloLocal("llama32-3b", "Llama 3.2 · 3B", "Rápido para el día a día", "Q4_K_M", "2,0 GB", "4 GB RAM", "~32 tok/s", "8k", Color(0xFF3EA6FF), true),
-    ModeloLocal("mistral-7b", "Mistral · 7B", "Bueno escribiendo en español", "Q4_K_M", "4,4 GB", "6 GB RAM", "~16 tok/s", "8k", Color(0xFFFF6B4A), true),
-    ModeloLocal("phi3-mini", "Phi-3 Mini · 3,8B", "Pequeño y listo", "Q4", "2,3 GB", "4 GB RAM", "~26 tok/s", "4k", Color(0xFF9BE15D), true),
-    ModeloLocal("gemma2-2b", "Gemma 2 · 2B", "El que menos batería gasta", "Q4", "1,6 GB", "3 GB RAM", "~38 tok/s", "8k", Color(0xFFFF5C8A), true),
-    ModeloLocal("deepseek-coder", "DeepSeek Coder · 6,7B", "Especialista en código", "Q4_K_M", "3,8 GB", "6 GB RAM", "~20 tok/s", "16k", Color(0xFF00D1B2), false)
+private val modeloPendiente = ModeloLocal(
+    id = "motor-local-pendiente",
+    nombre = "Motor IA no conectado",
+    detalle = "La interfaz está lista; falta integrar el motor de inferencia",
+    cuantizacion = "—",
+    tamano = "—",
+    ram = "—",
+    velocidad = "—",
+    contexto = "—",
+    color = Color(0xFF8B6CFF),
+    descargado = false
 )
-
-val mensajesEjemplo: List<Mensaje> = listOf(
-    Mensaje(
-        id = 1,
-        rol = Rol.Usuario,
-        texto = "Te paso mi proyecto, ¿me resumes qué hace?",
-        adjuntos = listOf(Adjunto(TipoAdjunto.Zip, "proyecto.zip", "12,4 MB"))
-    ),
-    Mensaje(
-        id = 2,
-        rol = Rol.Ia,
-        modeloNombre = "Qwen 2.5 · 7B",
-        texto = "Claro. Es una app de notas con tres piezas:\n" +
-            "• Editor con guardado automático\n" +
-            "• Base de datos local con Room\n" +
-            "• Sincronización opcional por Wi-Fi\n\n" +
-            "El punto de entrada es este:\n" +
-            "```kotlin\n" +
-            "fun main() {\n" +
-            "    val app = NotasApp()\n" +
-            "    app.iniciar()\n" +
-            "}\n" +
-            "```\n" +
-            "Todo se procesó en tu teléfono, sin enviar el ZIP a ningún servidor."
-    )
-)
-
 // ---------------------------------------------------------------------------
 // Pantalla
 // ---------------------------------------------------------------------------
@@ -268,7 +244,6 @@ fun PantallaIaLocal(
     modifier: Modifier = Modifier,
     modelosIniciales: List<ModeloLocal> = listOf(modeloPendiente),
     mensajesIniciales: List<Mensaje> = emptyList(),
-    respuestaDemo: Boolean = false,
     onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal) -> Unit = { _, _, _ -> },
     onAdjuntar: (TipoAdjunto) -> Unit = {},
     onSeleccionarModelo: (ModeloLocal) -> Unit = {},
@@ -325,38 +300,9 @@ fun PantallaIaLocal(
             }
         }
 
-        // Descarga simulada de un modelo
-        LaunchedEffect(descargandoId) {
-            val id = descargandoId ?: return@LaunchedEffect
-            progresoDescarga = 0f
-            while (progresoDescarga < 1f) {
-                delay(90)
-                progresoDescarga = (progresoDescarga + 0.04f).coerceAtMost(1f)
-            }
-            modelos = modelos.map { if (it.id == id) it.copy(descargado = true) else it }
-            descargandoId = null
-        }
-
         // Desplaza la conversación al final cuando llega un mensaje
         LaunchedEffect(mensajes.size, mensajes.lastOrNull()?.texto?.length) {
             if (mensajes.isNotEmpty()) estadoLista.animateScrollToItem(mensajes.lastIndex)
-        }
-
-        fun respuestaDeEjemplo(prompt: String): String = when {
-            prompt.contains("zip", ignoreCase = true) ->
-                "He revisado el ZIP en tu dispositivo. Contiene el código fuente y un README; " +
-                    "el módulo principal es el que concentra casi toda la lógica. ¿Quieres que te " +
-                    "explique algún archivo en concreto?"
-            prompt.contains("foto", ignoreCase = true) || prompt.contains("imagen", ignoreCase = true) ->
-                "En la foto se ve una escena bien iluminada con el sujeto en el centro. " +
-                    "Si quieres, te la describo con más detalle o te ayudo a ponerle un pie de foto."
-            prompt.contains("código", ignoreCase = true) || prompt.contains("codigo", ignoreCase = true) ->
-                "Claro, algo así en Kotlin:\n```kotlin\nfun saludar(nombre: String): String =\n    \"Hola, \$nombre\"\n```\n" +
-                    "Dime qué quieres que haga y lo adaptamos."
-            else ->
-                "Entendido. Estoy corriendo en tu teléfono con ${modelo.nombre}, así que esto " +
-                    "no ha salido de aquí. Cuando conectes tu motor local, esta respuesta vendrá " +
-                    "del modelo de verdad, token a token."
         }
 
         fun enviar(textoBruto: String) {
@@ -373,23 +319,7 @@ fun PantallaIaLocal(
             adjuntos = emptyList()
             onEnviarMensaje(limpio, adjuntosEnviados, modelo)
 
-            if (respuestaDemo) {
-                generando = true
-                trabajoGeneracion = alcance.launch {
-                    delay(750) // «pensando»
-                    val idRespuesta = System.nanoTime()
-                    val completa = respuestaDeEjemplo(limpio)
-                    mensajes = mensajes + Mensaje(idRespuesta, Rol.Ia, "", modeloNombre = modelo.nombre)
-                    var i = 0
-                    while (i < completa.length) {
-                        i = (i + 3).coerceAtMost(completa.length)
-                        val parcial = completa.substring(0, i)
-                        mensajes = mensajes.map { if (it.id == idRespuesta) it.copy(texto = parcial) else it }
-                        delay(14)
-                    }
-                    generando = false
-                }
-            }
+
         }
 
         fun detenerGeneracion() {
@@ -507,8 +437,7 @@ fun PantallaIaLocal(
                         if (duracion >= 8) {
                             enviar("Nota de voz · ${formatoTiempo(duracion)}")
                         } else {
-                            // TODO: sustituye por la transcripción real en el dispositivo.
-                            texto = "Hola, esto es una nota de voz transcrita en tu teléfono."
+                            texto = "La grabación se detuvo. La transcripción local aún no está integrada."
                         }
                     },
                     onEnviar = { enviar(texto) }
@@ -526,8 +455,6 @@ fun PantallaIaLocal(
                 HojaAdjuntar { tipo ->
                     mostrarAdjuntar = false
                     onAdjuntar(tipo)
-                    // TODO: en tu app, añade el adjunto cuando el selector devuelva el Uri.
-                    adjuntos = adjuntos + Adjunto(tipo, tipo.ejemploNombre, tipo.ejemploTamano)
                 }
             }
         }
@@ -605,7 +532,7 @@ private fun Cabecera(
                 )
                 Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Cambiar modelo", tint = Gris, modifier = Modifier.size(20.dp))
             }
-            Text("En tu dispositivo · sin internet", fontSize = 12.sp, color = Gris)
+            Text("Interfaz local · motor pendiente de integración", fontSize = 12.sp, color = Gris)
         }
         BotonCuadrado(Icons.Filled.Edit, "Nuevo chat", onNuevoChat)
     }
@@ -621,14 +548,10 @@ private fun FranjaEstadoLocal(modelo: ModeloLocal, acento: Color) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Etiqueta(texto = "100% local", fondo = acento, textoColor = Negro, borde = acento)
-        Etiqueta(texto = "${modelo.cuantizacion} · ${modelo.tamano}")
-        Etiqueta(texto = modelo.velocidad)
-        Etiqueta(texto = "Contexto ${modelo.contexto}")
-        Etiqueta(texto = modelo.ram)
+        Etiqueta(texto = "Interfaz local", fondo = acento, textoColor = Negro, borde = acento)
+        Etiqueta(texto = "Motor IA pendiente")
     }
 }
-
 @Composable
 private fun Etiqueta(
     texto: String,
@@ -1031,7 +954,7 @@ private fun BandejaEscritura(
             }
         }
         Text(
-            "La IA corre en tu teléfono. Nada sale de aquí.",
+            "Cuando conectemos el motor, el procesamiento local no enviará tus datos.",
             modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
             fontSize = 11.sp,
             color = Gris,
@@ -1240,17 +1163,7 @@ private fun HojaModelos(
                                 fontWeight = FontWeight.Bold,
                                 color = modelo.color
                             )
-                            else -> Button(
-                                onClick = { onDescargar(modelo) },
-                                shape = RoundedCornerShape(20.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Blanco, contentColor = Negro),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                modifier = Modifier.height(36.dp)
-                            ) {
-                                Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(modelo.tamano, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
+                            else -> Text("Pendiente", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Gris)
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -1274,20 +1187,15 @@ private fun HojaModelos(
         }
 
         Surface(
-            onClick = { /* TODO: selector de archivo .gguf */ },
             shape = RoundedCornerShape(18.dp),
             color = Negro,
             border = BorderStroke(1.dp, BordeFuerte),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, tint = Gris, modifier = Modifier.size(19.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Añadir modelo (.gguf)", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Gris)
+            Column(Modifier.padding(16.dp)) {
+                Text("Gestor de modelos", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text("La descarga, importación y selección de modelos se habilitarán cuando se integre el motor de inferencia.", fontSize = 12.sp, color = Gris)
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -1306,8 +1214,6 @@ private fun CajonHistorial(
     onElegirChat: () -> Unit
 ) {
     var busqueda by remember { mutableStateOf("") }
-    val hoy = listOf("Resumen del proyecto ZIP", "Ideas para la app de voces", "Correo para el cliente")
-    val ayer = listOf("Explicación de corrutinas", "Receta con lo que hay en casa")
 
     ModalDrawerSheet(
         drawerContainerColor = Superficie,
@@ -1349,8 +1255,12 @@ private fun CajonHistorial(
             Spacer(Modifier.height(20.dp))
 
             Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                GrupoChats("Hoy", hoy.filter { it.contains(busqueda, ignoreCase = true) }, onElegirChat)
-                GrupoChats("Ayer", ayer.filter { it.contains(busqueda, ignoreCase = true) }, onElegirChat)
+                Text(
+                    if (busqueda.isBlank()) "Todavía no hay conversaciones guardadas." else "No hay conversaciones que coincidan.",
+                    fontSize = 13.sp,
+                    color = Gris,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
             }
 
             HorizontalDivider(color = Borde)
@@ -1360,7 +1270,7 @@ private fun CajonHistorial(
                 Spacer(Modifier.width(9.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(modelo.nombre, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Modelos: 13,6 GB en el teléfono", fontSize = 11.sp, color = Gris)
+                    Text("Motor de IA pendiente de integración", fontSize = 11.sp, color = Gris)
                 }
                 IconButton(onClick = { /* TODO: ajustes */ }, modifier = Modifier.size(38.dp)) {
                     Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Gris, modifier = Modifier.size(20.dp))
