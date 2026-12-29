@@ -458,7 +458,13 @@ fun Odin(
                     conversaciones = conversaciones,
                     conversacionActivaId = conversacionActivaId,
                     onNuevoChat = ::nuevoChat,
-                    onElegirChat = { id -> onSelectConversation(id); alcance.launch { estadoCajon.close() } },
+                    onElegirChat = { id ->
+                        detenerGeneracion()
+                        adjuntos = emptyList()
+                        texto = ""
+                        onSelectConversation(id)
+                        alcance.launch { estadoCajon.close() }
+                    },
                     onOpenSettings = { alcance.launch { estadoCajon.close() }; onOpenSettings() }
                 )
             }
