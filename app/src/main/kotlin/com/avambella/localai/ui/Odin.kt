@@ -560,6 +560,8 @@ fun Odin(
                     modeloEnUso = modelo,
                     descargandoId = descargandoId,
                     progresoDescarga = progresoDescarga,
+                    onEstadoDescarga = { descargandoId = it },
+                    onProgresoDescarga = { progresoDescarga = it },
                     catalogo = CATALOGO_MODELOS,
                     onDescargar = onDescargarModelo,
                     onSeleccionar = { elegido ->
@@ -1265,6 +1267,8 @@ private fun HojaModelos(
     modeloEnUso: ModeloLocal,
     descargandoId: String?,
     progresoDescarga: Float,
+    onEstadoDescarga: (String?) -> Unit,
+    onProgresoDescarga: (Float) -> Unit,
     catalogo: List<ModeloCatalogo>,
     onDescargar: (ModeloCatalogo, (Float) -> Unit, (Boolean) -> Unit) -> Unit,
     onSeleccionar: (ModeloLocal) -> Unit,
@@ -1301,7 +1305,7 @@ private fun HojaModelos(
                         } else if (descargando) {
                             Text("${(progresoDescarga * 100).toInt()}%", color = Blanco, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         } else {
-                            Button(onClick = { if (descargandoId == null) { descargandoId = item.id; progresoDescarga = 0f; onDescargar(item, { progresoDescarga = it }, { descargandoId = null }) } }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Blanco, contentColor = Negro), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+                            Button(onClick = { if (descargandoId == null) { onEstadoDescarga(item.id); onProgresoDescarga(0f); onDescargar(item, onProgresoDescarga, { onEstadoDescarga(null) }) } }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Blanco, contentColor = Negro), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
                                 Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Descargar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
