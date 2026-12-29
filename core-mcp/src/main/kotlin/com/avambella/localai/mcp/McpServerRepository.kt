@@ -65,9 +65,10 @@ class McpServerRepository(context: Context) {
             uri.query == null && uri.fragment == null) {
             "MCP endpoint must not contain credentials, query, or fragment"
         }
+        val host = uri.host.orEmpty().removePrefix("[").removeSuffix("]").lowercase()
         require(uri.scheme.equals("https", true) ||
             (uri.scheme.equals("http", true) &&
-                (uri.host.equals("localhost", true) || uri.host == "127.0.0.1" || uri.host == "[::1]"))) {
+                (host == "localhost" || host == "127.0.0.1" || host == "::1"))) {
             "MCP endpoints must use HTTPS (HTTP is allowed only on loopback)"
         }
     }
