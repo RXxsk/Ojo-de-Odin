@@ -333,21 +333,8 @@ fun OdinRoot() {
                             val remoteModel = provider.models.firstOrNull { it.id == selectedModel.remoteModelId }
                                 ?: throw IllegalStateException("El modelo remoto ya no existe.")
                             val skillContext = withContext(Dispatchers.IO) { buildSkillContext(skillRepository) }
-                            val messages = buildList {
-                                add(ProviderChatMessage(
-                                    "system",
-                                    "Eres Odín, un asistente útil, preciso y seguro. Responde en español salvo que el usuario solicite otro idioma." +
-                                        if (skillContext.isBlank()) "" else "\n\nSkills activas:\n" + skillContext
-                                ))
-                                historial.forEach { (role, content) ->
-                                    val normalizedRole = when (role) {
-                                        "Usuario" -> "user"
-                                        "Odín" -> "assistant"
-                                        else -> null
-                                    }
-                                    if (normalizedRole != null) add(ProviderChatMessage(normalizedRole, content))
-                                }
-                            }
+                            val messages = buildNativeChatMessages(historial, skillContext)
+                                .map { ProviderChatMessage(it.role, it.content) }
                             val completion = providerRouter.complete(
                                 provider = provider,
                                 model = remoteModel,
