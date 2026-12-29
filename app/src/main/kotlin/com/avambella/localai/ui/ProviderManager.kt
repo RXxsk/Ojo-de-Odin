@@ -64,7 +64,7 @@ fun ProviderManager() {
     val scope = rememberCoroutineScope()
     var providers by remember { mutableStateOf(registry.list()) }
     var name by remember { mutableStateOf("") }
-    var baseUrl by remember { mutableStateOf("https://api.openai.com") }
+    var baseUrl by remember { mutableStateOf("https://api.openai.com/v1") }
     var modelId by remember { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
     var protocol by remember { mutableStateOf(ProviderProtocol.OPENAI_CHAT_COMPLETIONS) }
@@ -73,7 +73,7 @@ fun ProviderManager() {
     var message by remember { mutableStateOf<String?>(null) }
 
     fun defaultUrl(value: ProviderProtocol) = when (value) {
-        ProviderProtocol.OPENAI_CHAT_COMPLETIONS -> "https://api.openai.com"
+        ProviderProtocol.OPENAI_CHAT_COMPLETIONS -> "https://api.openai.com/v1"
         ProviderProtocol.ANTHROPIC_MESSAGES -> "https://api.anthropic.com"
         ProviderProtocol.GOOGLE_GEMINI -> "https://generativelanguage.googleapis.com"
     }
@@ -144,17 +144,24 @@ fun ProviderManager() {
                 scope.launch {
                     try {
                         withContext(Dispatchers.IO) {
+                            val previousCredential = registry.get(providerId)?.credentialRef
                             val credentialRef = vault.put(secret)
-                            val auth = if (selectedProtocol == ProviderProtocol.OPENAI_CHAT_COMPLETIONS) ProviderAuth.BEARER else ProviderAuth.API_KEY_HEADER
-                            registry.save(ApiProvider(
-                                id = providerId,
-                                displayName = providerName,
-                                baseUrl = selectedUrl,
-                                protocol = selectedProtocol,
-                                auth = auth,
-                                credentialRef = credentialRef,
-                                models = listOf(ProviderModel(selectedModel, selectedModel))
-                            ))
+                            try {
+                                val auth = if (selectedProtocol == ProviderProtocol.OPENAI_CHAT_COMPLETIONS) ProviderAuth.BEARER else ProviderAuth.API_KEY_HEADER
+                                registry.save(ApiProvider(
+                                    id = providerId,
+                                    displayName = providerName,
+                                    baseUrl = selectedUrl,
+                                    protocol = selectedProtocol,
+                                    auth = auth,
+                                    credentialRef = credentialRef,
+                                    models = listOf(ProviderModel(selectedModel, selectedModel, supportsStreaming = false))
+                                ))
+                                if (previousCredential != null && previousCredential != credentialRef) vault.delete(previousCredential)
+                            } catch (error: Exception) {
+                                vault.delete(credentialRef)
+                                throw error
+                            }
                         }
                         providers = withContext(Dispatchers.IO) { registry.list() }
                         name = ""; modelId = ""; apiKey = ""
