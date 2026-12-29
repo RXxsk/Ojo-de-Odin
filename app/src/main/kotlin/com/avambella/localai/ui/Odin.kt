@@ -293,7 +293,7 @@ fun Odin(
     modifier: Modifier = Modifier,
     modelosIniciales: List<ModeloLocal> = listOf(modeloPendiente),
     mensajesIniciales: List<Mensaje> = emptyList(),
-    onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal, onToken: (String) -> Unit, onComplete: (Boolean) -> Unit) -> Unit = { _, _, _, _, onComplete -> onComplete(false) },
+    onEnviarMensaje: (texto: String, adjuntos: List<Adjunto>, modelo: ModeloLocal, historial: List<Pair<String, String>>, onToken: (String) -> Unit, onComplete: (Boolean) -> Unit) -> Unit = { _, _, _, _, _, onComplete -> onComplete(false) },
     onCancelarGeneracion: () -> Unit = {},
     onAdjuntar: (TipoAdjunto) -> Unit = {},
     onSeleccionarModelo: (ModeloLocal, (Boolean) -> Unit) -> Unit = { _, complete -> complete(true) },
@@ -386,10 +386,16 @@ fun Odin(
             texto = ""
             adjuntos = emptyList()
             generando = true
+            val historial = mensajes
+                .filter { it.texto.isNotBlank() }
+                .map { mensaje ->
+                    (if (mensaje.rol == Rol.Usuario) "Usuario" else "Odín") to mensaje.texto
+                }
             onEnviarMensaje(
                 limpio,
                 adjuntosEnviados,
                 modelo,
+                historial,
                 { fragmento ->
                     mensajes = mensajes.map { mensaje ->
                         if (mensaje.id == respuestaId) mensaje.copy(
